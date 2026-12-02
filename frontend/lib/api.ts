@@ -158,12 +158,12 @@ export const getEmbedUrl = (
   switch (selectedServer) {
     case 'cinezo':
       return isTV
-        ? `https://cinezo.st/tv/${tmdbId}/${season}/${episode}`
+        ? `https://cinezo.st/tv/${tmdbId}?season=${season}&episode=${episode}`
         : `https://cinezo.st/movie/${tmdbId}`;
 
     case 'cinesrc':
       return isTV
-        ? `https://cinesrc.st/embed/tv/${tmdbId}/${season}/${episode}`
+        ? `https://cinesrc.st/embed/tv/${tmdbId}?s=${season}&e=${episode}`
         : `https://cinesrc.st/embed/movie/${tmdbId}`;
 
     case 'peestream':
@@ -308,8 +308,8 @@ export const getEmbedUrl = (
 
     default:
       return isTV
-        ? `https://cinezo.st/tv/${tmdbId}/${season}/${episode}`
-        : `https://cinezo.st/movie/${tmdbId}`;
+        ? `https://cinesrc.st/embed/tv/${tmdbId}?s=${season}&e=${episode}`
+        : `https://cinesrc.st/embed/movie/${tmdbId}`;
   }
 };
 

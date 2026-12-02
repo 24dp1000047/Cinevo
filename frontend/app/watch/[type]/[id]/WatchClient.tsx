@@ -79,12 +79,12 @@ export default function WatchClient({
   // Watch history tracking
   const { saveProgress } = useHistory();
 
-  // Active Server State (persisted preference, default Cinezo No Ads)
+  // Active Server State (persisted preference, default CineSrc No Ads)
   const [activeServerId, setActiveServerId] = useState<string>(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('cinevo_preferred_server') || 'cinezo';
+      return localStorage.getItem('cinevo_preferred_server') || 'cinesrc';
     }
-    return 'cinezo';
+    return 'cinesrc';
   });
   const [isIframeLoading, setIsIframeLoading] = useState<boolean>(true);
   const [hasIframeLoaded, setHasIframeLoaded] = useState<boolean>(false);
