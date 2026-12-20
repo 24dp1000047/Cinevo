@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Play, Flame, Sparkles, ChevronDown, ChevronLeft, ChevronRight, Check, Layers, Rocket, Trophy, Skull } from 'lucide-react';
 import {
-  useTrendingMovies,
+  useTrendingAll,
   usePopularMovies,
   useTopRatedMovies,
   useNowPlayingMovies,
@@ -215,7 +215,7 @@ export default function HomePage() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const { data: trending = [], isLoading: isTrendingLoading } = useTrendingMovies();
+  const { data: trending = [], isLoading: isTrendingLoading } = useTrendingAll();
   const { data: moodGenreMovies = [], isLoading: isMoodGenreLoading } = useMoviesByGenre(selectedMood.genreId);
   const { data: nowPlaying = [], isLoading: isNowPlayingLoading } = useNowPlayingMovies();
   const { data: providerShows = [], isLoading: isProviderLoading } = useTVByNetwork(selectedProvider.id);

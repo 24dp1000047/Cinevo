@@ -10,6 +10,13 @@ export function useTrendingMovies(page = 1) {
   });
 }
 
+export function useTrendingAll(page = 1) {
+  return useQuery({
+    queryKey: ['media', 'trendingAll', page],
+    queryFn: () => api.getTrendingAll(page),
+  });
+}
+
 export function usePopularMovies(page = 1) {
   return useQuery({
     queryKey: ['movies', 'popular', page],

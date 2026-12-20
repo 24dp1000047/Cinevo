@@ -620,6 +620,24 @@ export const api = {
       return page === 1 ? FALLBACK_MOVIES : [];
     }
   },
+  // Mixed Trending (latest movies + TV series)
+  getTrendingAll: async (page = 1): Promise<(Movie | TVShow)[]> => {
+    try {
+      const res = await tmdbClient.get('/trending/all/day', { params: { page } });
+      return (res.data.results || []).filter(
+        (item: any) => item.media_type === 'movie' || item.media_type === 'tv'
+      );
+    } catch {
+      if (page !== 1) return [];
+      const mixed: (Movie | TVShow)[] = [];
+      const maxLen = Math.max(FALLBACK_MOVIES.length, FALLBACK_TV.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (FALLBACK_MOVIES[i]) mixed.push({ ...FALLBACK_MOVIES[i], media_type: 'movie' });
+        if (FALLBACK_TV[i]) mixed.push({ ...FALLBACK_TV[i], media_type: 'tv' });
+      }
+      return mixed;
+    }
+  },
   getPopularMovies: async (page = 1): Promise<Movie[]> => {
     try {
       const res = await tmdbClient.get('/movie/popular', { params: { page } });
