@@ -89,6 +89,7 @@ class MainActivity : AppCompatActivity() {
         setupBackNavigation()
 
         loadTargetUrl(currentUrl)
+        AppUpdater.checkForUpdate(this)
     }
 
     private fun getSavedUrl(): String {

@@ -79,7 +79,7 @@ export default function DownloadPage() {
               </li>
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>Keep-screen-awake during movie playback</span>
+                <span>Automatic &ldquo;New Update Available&rdquo; notifications &amp; in-app updates</span>
               </li>
             </ul>
           </div>
@@ -124,7 +124,7 @@ export default function DownloadPage() {
               </li>
               <li className="flex items-center gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                <span>Landscape 1080p/4K viewport + never sleeps</span>
+                <span>Landscape 1080p/4K viewport + automatic in-app updates</span>
               </li>
             </ul>
           </div>

@@ -4,6 +4,8 @@ plugins {
 }
 
 val cinevoUrl: String = (project.findProperty("CINEVO_URL") as String?) ?: "https://cinevo.pages.dev"
+val appVersionCode: Int = (project.findProperty("VERSION_CODE") as String?)?.toIntOrNull() ?: 1
+val appVersionName: String = (project.findProperty("VERSION_NAME") as String?) ?: "1.0.0"
 
 android {
     namespace = "com.cinevo.app"
@@ -13,9 +15,14 @@ android {
         applicationId = "com.cinevo.app"
         minSdk = 21
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         buildConfigField("String", "CINEVO_URL", "\"$cinevoUrl\"")
+        buildConfigField(
+            "String",
+            "UPDATE_JSON_URL",
+            "\"https://github.com/24dp1000047/Cinevo/releases/latest/download/version.json\""
+        )
     }
 
     flavorDimensions += "device"

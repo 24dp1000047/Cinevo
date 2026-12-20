@@ -43,28 +43,41 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Build Mobile APK & Android TV APK
+      - name: Build Mobile APK, Android TV APK & version.json
         run: |
-          gradle assembleMobileRelease assembleTvRelease --no-daemon
+          VERSION_CODE="${{ github.run_number }}"
+          VERSION_NAME="1.0.${{ github.run_number }}"
+          gradle assembleMobileRelease assembleTvRelease -PVERSION_CODE="$VERSION_CODE" -PVERSION_NAME="$VERSION_NAME" --no-daemon
           mkdir -p dist
           cp app/build/outputs/apk/mobile/release/app-mobile-release.apk dist/cinevo-mobile.apk
           cp app/build/outputs/apk/tv/release/app-tv-release.apk dist/cinevo-tv.apk
+          cat > dist/version.json <<EOF
+          {
+            "versionCode": $VERSION_CODE,
+            "versionName": "$VERSION_NAME",
+            "mobileApkUrl": "https://github.com/24dp1000047/Cinevo/releases/latest/download/cinevo-mobile.apk",
+            "tvApkUrl": "https://github.com/24dp1000047/Cinevo/releases/latest/download/cinevo-tv.apk",
+            "notes": "Latest Cinevo update (v$VERSION_NAME) with bug fixes and improvements."
+          }
+          EOF
 
       - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: cinevo-android-apks
-          path: android-app/dist/*.apk
+          path: android-app/dist/*
 
-      - name: Publish APKs to Latest GitHub Release
+      - name: Publish APKs & version.json to Latest GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Cinevo Android & Android TV APKs
+          name: Cinevo Android & Android TV APKs (v1.0.${{ github.run_number }})
           body: |
             Download Cinevo directly onto your Android phone, tablet, or Mi / Android TV:
-            - **cinevo-mobile.apk** — Android Phone & Tablet
-            - **cinevo-tv.apk** — Android TV (Mi 43" & all Android TVs, D-pad remote ready)
+            - **cinevo-mobile.apk** — Android Phone & Tablet (auto-updates built in)
+            - **cinevo-tv.apk** — Android TV (Mi 43" & all Android TVs, D-pad remote + auto-update built in)
+            - **version.json** — Update metadata checked automatically by installed apps
           files: |
             android-app/dist/cinevo-mobile.apk
             android-app/dist/cinevo-tv.apk
+            android-app/dist/version.json
