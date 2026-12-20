@@ -134,6 +134,7 @@ const TMDB_BASE_URL = TMDB_PROXY_URL || 'https://api.themoviedb.org/3';
 
 const tmdbClient = axios.create({
   baseURL: TMDB_BASE_URL,
+  timeout: 6000,
   params: {
     api_key: TMDB_API_KEY,
   },
@@ -387,17 +388,59 @@ const defaultSources: StreamSource[] = [
 
 const FALLBACK_MOVIES: Movie[] = [
   {
-    id: 550,
-    title: 'Fight Club',
-    overview: 'A ticking-time-bomb insomniac and a slippery soap salesman channel primal male aggression into a shocking new form of therapy.',
-    poster_path: '/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg',
-    backdrop_path: '/hZkgoQYus5vegHoetLkCJzb17zJ.jpg',
-    release_date: '1999-10-15',
-    vote_average: 8.4,
-    vote_count: 29000,
-    popularity: 95.0,
-    genre_ids: [18],
-    runtime: 139,
+    id: 1003596,
+    title: 'Avengers: Doomsday',
+    overview: 'Beloved heroes from distinct universes are set on a deadly collision course and face an existential threat unlike anything they have ever encountered.',
+    poster_path: null,
+    backdrop_path: null,
+    release_date: '2026-12-18',
+    vote_average: 7.8,
+    vote_count: 1200,
+    popularity: 450.0,
+    genre_ids: [28, 12, 878],
+    runtime: 155,
+    media_type: 'movie',
+  },
+  {
+    id: 83533,
+    title: 'Avatar: Fire and Ash',
+    overview: 'Jake and Neytiri\'s family grapples with grief after Neteyam\'s death, encountering a new, aggressive Na\'vi tribe, the Ash People.',
+    poster_path: '/g96wadhHzlo3NRZRzkAOkLW0dN0.jpg',
+    backdrop_path: '/3V4kLQg0kSqPLctI5ziYWabAZYF.jpg',
+    release_date: '2025-12-19',
+    vote_average: 7.6,
+    vote_count: 3400,
+    popularity: 380.0,
+    genre_ids: [878, 12, 14],
+    runtime: 192,
+    media_type: 'movie',
+  },
+  {
+    id: 950387,
+    title: 'A Minecraft Movie',
+    overview: 'Four misfits find themselves struggling with ordinary problems when they are suddenly pulled through a mysterious portal into the Overworld.',
+    poster_path: '/yFHHfHcUgGAxziP1C3lLt0q2T4s.jpg',
+    backdrop_path: '/2Nti3gYAX513wvhp8IiLL6ZDyOm.jpg',
+    release_date: '2025-04-04',
+    vote_average: 6.5,
+    vote_count: 2100,
+    popularity: 310.0,
+    genre_ids: [10751, 35, 12, 14],
+    runtime: 101,
+    media_type: 'movie',
+  },
+  {
+    id: 533535,
+    title: 'Deadpool & Wolverine',
+    overview: 'A listless Wade Wilson toils away in civilian life until his homeworld faces an existential threat, forcing him to team up with Wolverine.',
+    poster_path: '/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg',
+    backdrop_path: '/yDHYTfA3R0jFYba16jBB1ef8oIt.jpg',
+    release_date: '2024-07-24',
+    vote_average: 7.7,
+    vote_count: 6800,
+    popularity: 290.0,
+    genre_ids: [28, 35, 878],
+    runtime: 128,
     media_type: 'movie',
   },
   {
@@ -414,23 +457,23 @@ const FALLBACK_MOVIES: Movie[] = [
     runtime: 169,
     media_type: 'movie',
   },
-  {
-    id: 27205,
-    title: 'Inception',
-    overview: 'Cobb, a skilled thief who commits corporate espionage by infiltrating the subconscious of his targets is offered a chance to regain his old life.',
-    poster_path: '/ljsZTbVsrQSqZgWeep2B1QiDKuh.jpg',
-    backdrop_path: '/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg',
-    release_date: '2010-07-15',
-    vote_average: 8.4,
-    vote_count: 36000,
-    popularity: 110.0,
-    genre_ids: [28, 878, 12],
-    runtime: 148,
-    media_type: 'movie',
-  },
 ];
 
 const FALLBACK_TV: TVShow[] = [
+  {
+    id: 100088,
+    name: 'The Last of Us',
+    overview: 'Twenty years after modern civilization has been destroyed, Joel, a hardened survivor, is hired to smuggle Ellie out of an oppressive quarantine zone.',
+    poster_path: '/dmo6TYuuJgaYinXBPjrgG9mB5od.jpg',
+    backdrop_path: '/uDgy6hyPd82kOHh6I95FLtLnj6p.jpg',
+    first_air_date: '2023-01-15',
+    vote_average: 8.6,
+    vote_count: 5400,
+    popularity: 260.0,
+    genre_ids: [18],
+    number_of_seasons: 2,
+    media_type: 'tv',
+  },
   {
     id: 1399,
     name: 'Game of Thrones',
@@ -465,7 +508,7 @@ export const api = {
   // Movies
   getTrendingMovies: async (page = 1): Promise<Movie[]> => {
     try {
-      const res = await tmdbClient.get('/trending/movie/week', { params: { page } });
+      const res = await tmdbClient.get('/trending/movie/day', { params: { page } });
       return res.data.results || [];
     } catch {
       return page === 1 ? FALLBACK_MOVIES : [];
