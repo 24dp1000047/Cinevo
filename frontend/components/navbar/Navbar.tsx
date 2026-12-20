@@ -31,11 +31,13 @@ export function Navbar() {
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
   const [hasUnreadUpdate, setHasUnreadUpdate] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isNativeApp, setIsNativeApp] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const lastSeen = localStorage.getItem('cinevo_last_seen_update');
       setHasUnreadUpdate(lastSeen !== LATEST_UPDATE_ID);
+      setIsNativeApp(window.location.hostname === 'cinevo.local');
     }
   }, []);
 
@@ -81,26 +83,48 @@ export function Navbar() {
       match: (p: string) => p.startsWith('/my-list'),
     },
     { name: 'History', href: '/history', icon: Clock, match: (p: string) => p.startsWith('/history') },
-    { name: 'Download App', href: '/download', icon: Download, match: (p: string) => p.startsWith('/download') },
   ];
 
   return (
     <>
       {/* Desktop Left Vertical Sidebar Rail */}
       <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-20 z-40 bg-[#0b0b0e] border-r border-white/5 flex-col items-center justify-between py-5 select-none">
-        {/* Top Brand Badge */}
-        <Link
-          href="/"
-          title="Cinevo Home"
-          className="w-12 h-12 rounded-2xl bg-[#16161b] border border-white/10 hover:border-brand-red/50 flex flex-col items-center justify-center shadow-lg transition group"
-        >
-          <span className="text-lg font-black leading-none text-brand-red group-hover:scale-110 transition-transform">
-            C
-          </span>
-          <span className="text-[8px] font-extrabold tracking-widest text-zinc-300 mt-0.5">
-            CINEVO
-          </span>
-        </Link>
+        {/* Top Brand Badge + Highlighted Download Button */}
+        <div className="flex flex-col items-center gap-3 w-full">
+          <Link
+            href="/"
+            title="Cinevo Home"
+            className="w-12 h-12 rounded-2xl bg-[#16161b] border border-white/10 hover:border-brand-red/50 flex flex-col items-center justify-center shadow-lg transition group"
+          >
+            <span className="text-lg font-black leading-none text-brand-red group-hover:scale-110 transition-transform">
+              C
+            </span>
+            <span className="text-[8px] font-extrabold tracking-widest text-zinc-300 mt-0.5">
+              CINEVO
+            </span>
+          </Link>
+
+          {!isNativeApp && (
+            <Link
+              href="/download"
+              aria-label="Download App"
+              className="relative w-full flex items-center justify-center group"
+            >
+              <span
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 shadow-lg shadow-red-900/40 ${
+                  pathname.startsWith('/download')
+                    ? 'bg-amber-400 text-black ring-2 ring-amber-300/60'
+                    : 'bg-gradient-to-tr from-brand-red to-red-500 text-white hover:scale-105 ring-2 ring-red-400/30'
+                }`}
+              >
+                <Download className="w-5 h-5 stroke-[2.2]" />
+              </span>
+              <span className="pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl bg-brand-red text-white text-xs font-bold border border-red-400/40 shadow-xl whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 z-50">
+                Download App
+              </span>
+            </Link>
+          )}
+        </div>
 
         {/* Center Navigation Icons */}
         <nav className="flex flex-col items-center gap-3 w-full">
@@ -260,6 +284,15 @@ export function Navbar() {
           </Link>
 
           <div className="flex items-center gap-2">
+            {!isNativeApp && (
+              <Link
+                href="/download"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-brand-red to-red-600 text-white text-xs font-bold shadow-lg shadow-red-900/40 ring-1 ring-red-400/40"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Get App</span>
+              </Link>
+            )}
             <button
               onClick={() => setIsSearchOpen(true)}
               className="p-2 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:text-white"
@@ -320,6 +353,17 @@ export function Navbar() {
           </div>
         )}
       </header>
+
+      {/* Desktop Highlighted Top-Right Get App Pill */}
+      {!isNativeApp && !pathname.startsWith('/watch') && (
+        <Link
+          href="/download"
+          className="hidden md:inline-flex fixed top-4 right-6 z-40 items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-brand-red to-red-600 hover:from-red-600 hover:to-red-700 text-white text-xs font-bold shadow-xl shadow-red-900/40 ring-1 ring-red-400/50 transition hover:scale-105"
+        >
+          <Download className="w-4 h-4" />
+          <span>Get App</span>
+        </Link>
+      )}
 
       {/* Global Search Overlay */}
       <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />

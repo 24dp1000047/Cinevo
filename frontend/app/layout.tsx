@@ -3,6 +3,7 @@ import './globals.css';
 import { QueryProvider } from '../lib/queryProvider';
 import { Navbar } from '../components/navbar/Navbar';
 import { AdShield } from '../components/security/AdShield';
+import { InstallAppPopup } from '../components/download/InstallAppPopup';
 
 export const metadata: Metadata = {
   title: 'Cinevo — Public-First Streaming Experience',
@@ -27,6 +28,7 @@ export default function RootLayout({
       <body className="bg-[#09090b] text-zinc-100 min-h-screen flex flex-col selection:bg-brand-red selection:text-white">
         <QueryProvider>
           <AdShield />
+          <InstallAppPopup />
           <Navbar />
           <main className="flex-1 shrink-0 pb-16 w-full md:pl-20">{children}</main>
 
