@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val cinevoUrl: String = (project.findProperty("CINEVO_URL") as String?) ?: "https://cinevo.pages.dev"
+val cinevoUrl: String = (project.findProperty("CINEVO_URL") as String?) ?: "https://cinevo.local/"
 val appVersionCode: Int = (project.findProperty("VERSION_CODE") as String?)?.toIntOrNull() ?: 1
 val appVersionName: String = (project.findProperty("VERSION_NAME") as String?) ?: "1.0.0"
 

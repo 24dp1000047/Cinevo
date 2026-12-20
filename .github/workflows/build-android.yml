@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'frontend/**'
       - 'android-app/**'
       - '.github/workflows/build-android.yml'
 
@@ -14,13 +15,23 @@ permissions:
 jobs:
   build-apks:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: android-app
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build Next.js Static Webapp
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+          rm -rf android-app/app/src/main/assets/webapp
+          mkdir -p android-app/app/src/main/assets/webapp
+          cp -r frontend/out/. android-app/app/src/main/assets/webapp/
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -34,6 +45,7 @@ jobs:
           gradle-version: '8.7'
 
       - name: Prepare Android SDK (API 34)
+        working-directory: android-app
         run: |
           SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
@@ -44,6 +56,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build Mobile APK, Android TV APK & version.json
+        working-directory: android-app
         run: |
           VERSION_CODE="${{ github.run_number }}"
           VERSION_NAME="1.0.${{ github.run_number }}"
@@ -57,7 +70,7 @@ jobs:
             "versionName": "$VERSION_NAME",
             "mobileApkUrl": "https://github.com/24dp1000047/Cinevo/releases/latest/download/cinevo-mobile.apk",
             "tvApkUrl": "https://github.com/24dp1000047/Cinevo/releases/latest/download/cinevo-tv.apk",
-            "notes": "Latest Cinevo update (v$VERSION_NAME) with bug fixes and improvements."
+            "notes": "Self-contained Cinevo v$VERSION_NAME (bundled app inside APK, instant startup, zero blank screen)."
           }
           EOF
 
@@ -73,7 +86,7 @@ jobs:
           tag_name: latest
           name: Cinevo Android & Android TV APKs (v1.0.${{ github.run_number }})
           body: |
-            Download Cinevo directly onto your Android phone, tablet, or Mi / Android TV:
+            Self-contained Cinevo APKs (entire app bundled inside the APK — just like native apps, instant launch & zero blank screen):
             - **cinevo-mobile.apk** — Android Phone & Tablet (auto-updates built in)
             - **cinevo-tv.apk** — Android TV (Mi 43" & all Android TVs, D-pad remote + auto-update built in)
             - **version.json** — Update metadata checked automatically by installed apps

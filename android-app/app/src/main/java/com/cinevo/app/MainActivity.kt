@@ -1,15 +1,13 @@
 package com.cinevo.app
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
-import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
-import android.text.InputType
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -26,7 +24,6 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -37,11 +34,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import java.io.IOException
 
 class MainActivity : AppCompatActivity() {
 
-    private val prefsName = "cinevo_prefs"
-    private val prefsUrlKey = "server_url"
+    companion object {
+        private const val LOCAL_HOST = "cinevo.local"
+        private const val LOCAL_ORIGIN = "https://$LOCAL_HOST/"
+        private const val WEBAPP_DIR = "webapp"
+    }
 
     private lateinit var rootLayout: FrameLayout
     private lateinit var webView: WebView
@@ -50,18 +51,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var errorTitle: TextView
     private lateinit var errorMessage: TextView
     private lateinit var retryButton: Button
-    private lateinit var changeUrlButton: Button
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var lastBackPressMs = 0L
-    private var currentUrl: String = BuildConfig.CINEVO_URL
-    private var mainFrameFailed = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        currentUrl = getSavedUrl()
 
         // Keep screen awake during movie playback (especially useful on Mi Android TV)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -88,38 +84,78 @@ class MainActivity : AppCompatActivity() {
         configureSystemBars()
         setupBackNavigation()
 
-        loadTargetUrl(currentUrl)
+        // Load bundled Cinevo Next.js static app directly from APK assets (instant, never 404s!)
+        webView.loadUrl(LOCAL_ORIGIN)
+
+        // Check GitHub Releases for newer APK versions & notify automatically
         AppUpdater.checkForUpdate(this)
     }
 
-    private fun getSavedUrl(): String {
-        val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
-        val saved = prefs.getString(prefsUrlKey, null)?.trim()
-        return if (!saved.isNullOrEmpty() && (saved.startsWith("https://") || saved.startsWith("http://"))) {
-            saved
+    private fun resolveLocalAsset(rawPath: String?): WebResourceResponse? {
+        val clean = (rawPath ?: "/")
+            .substringBefore('?')
+            .substringBefore('#')
+            .trimStart('/')
+
+        val candidates = mutableListOf<String>()
+        if (clean.isEmpty()) {
+            candidates.add("$WEBAPP_DIR/index.html")
         } else {
-            BuildConfig.CINEVO_URL
+            candidates.add("$WEBAPP_DIR/$clean")
+            if (!clean.contains('.')) {
+                candidates.add("$WEBAPP_DIR/$clean.html")
+                candidates.add("$WEBAPP_DIR/$clean/index.html")
+            }
+            // Dynamic SPA route fallbacks (matches frontend/public/_redirects)
+            when {
+                clean.startsWith("watch/") -> candidates.add("$WEBAPP_DIR/fallback/watch.html")
+                clean.startsWith("movie/") -> candidates.add("$WEBAPP_DIR/fallback/movie.html")
+                clean.startsWith("tv/") -> candidates.add("$WEBAPP_DIR/fallback/tv.html")
+            }
+            // Soft fallback for unknown app routes (not static assets)
+            if (!clean.contains('.')) {
+                candidates.add("$WEBAPP_DIR/index.html")
+            }
+        }
+
+        for (candidate in candidates) {
+            try {
+                val stream = assets.open(candidate)
+                val mime = getMimeType(candidate)
+                val headers = mapOf(
+                    "Access-Control-Allow-Origin" to "*",
+                    "Cache-Control" to if (candidate.contains("/_next/static/")) "public, max-age=31536000, immutable" else "no-cache"
+                )
+                return WebResourceResponse(mime, "UTF-8", 200, "OK", headers, stream)
+            } catch (_: IOException) {
+                // Try next candidate
+            }
+        }
+        return null
+    }
+
+    private fun getMimeType(assetPath: String): String {
+        return when (assetPath.substringAfterLast('.', "").lowercase()) {
+            "html" -> "text/html"
+            "js", "mjs" -> "application/javascript"
+            "css" -> "text/css"
+            "json" -> "application/json"
+            "svg" -> "image/svg+xml"
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            "webp" -> "image/webp"
+            "gif" -> "image/gif"
+            "ico" -> "image/x-icon"
+            "woff2" -> "font/woff2"
+            "woff" -> "font/woff"
+            "ttf" -> "font/ttf"
+            "txt" -> "text/plain"
+            "map" -> "application/json"
+            else -> "application/octet-stream"
         }
     }
 
-    private fun saveUrl(url: String) {
-        getSharedPreferences(prefsName, Context.MODE_PRIVATE)
-            .edit()
-            .putString(prefsUrlKey, url.trim())
-            .apply()
-        currentUrl = url.trim()
-    }
-
-    private fun loadTargetUrl(url: String) {
-        mainFrameFailed = false
-        errorOverlay.visibility = View.GONE
-        loadingOverlay.visibility = View.VISIBLE
-        webView.visibility = View.VISIBLE
-        webView.loadUrl(url)
-    }
-
     private fun showError(title: String, message: String) {
-        mainFrameFailed = true
         loadingOverlay.visibility = View.GONE
         errorTitle.text = title
         errorMessage.text = message
@@ -163,20 +199,27 @@ class MainActivity : AppCompatActivity() {
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): WebResourceResponse? {
+                    val uri = request?.url ?: return null
+                    if (uri.host.equals(LOCAL_HOST, ignoreCase = true)) {
+                        return resolveLocalAsset(uri.path)
+                    }
+                    return super.shouldInterceptRequest(view, request)
+                }
+
                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                     super.onPageStarted(view, url, favicon)
-                    mainFrameFailed = false
                     errorOverlay.visibility = View.GONE
-                    loadingOverlay.visibility = View.VISIBLE
                 }
 
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     loadingOverlay.visibility = View.GONE
-                    if (!mainFrameFailed) {
-                        errorOverlay.visibility = View.GONE
-                    }
-                    if (BuildConfig.IS_TV && !mainFrameFailed) {
+                    errorOverlay.visibility = View.GONE
+                    if (BuildConfig.IS_TV) {
                         injectTvRemoteSupport(view)
                     }
                 }
@@ -189,31 +232,14 @@ class MainActivity : AppCompatActivity() {
                     super.onReceivedError(view, request, error)
                     if (request?.isForMainFrame == true) {
                         val desc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            error?.description?.toString() ?: "Network error"
+                            error?.description?.toString() ?: "Load error"
                         } else {
-                            "Network error"
+                            "Load error"
                         }
                         showError(
-                            "Unable to connect to Cinevo",
-                            "$desc\n\nURL: $currentUrl\nCheck your internet connection or update the server URL."
+                            "Unable to load Cinevo",
+                            "$desc\n\nTap Retry to reload the app."
                         )
-                    }
-                }
-
-                override fun onReceivedHttpError(
-                    view: WebView?,
-                    request: WebResourceRequest?,
-                    errorResponse: WebResourceResponse?
-                ) {
-                    super.onReceivedHttpError(view, request, errorResponse)
-                    if (request?.isForMainFrame == true) {
-                        val code = errorResponse?.statusCode ?: 0
-                        if (code >= 400) {
-                            showError(
-                                "Site returned HTTP $code",
-                                "Could not load:\n$currentUrl\n\nTap \"Change URL\" to enter your live Cinevo website address."
-                            )
-                        }
                     }
                 }
 
@@ -222,11 +248,8 @@ class MainActivity : AppCompatActivity() {
                     handler: SslErrorHandler?,
                     error: SslError?
                 ) {
+                    // Only cancel on main frame errors; third-party embeds handle their own errors
                     handler?.cancel()
-                    showError(
-                        "SSL Connection Error",
-                        "A secure connection could not be established to:\n$currentUrl\n\nCheck your device date/time or update the URL."
-                    )
                 }
 
                 override fun onRenderProcessGone(
@@ -235,7 +258,7 @@ class MainActivity : AppCompatActivity() {
                 ): Boolean {
                     showError(
                         "Display Process Restarted",
-                        "Android reclaimed the WebView renderer. Tap Retry to reload Cinevo."
+                        "Android restarted the renderer. Tap Retry to reload Cinevo."
                     )
                     return true
                 }
@@ -261,7 +284,7 @@ class MainActivity : AppCompatActivity() {
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                     super.onProgressChanged(view, newProgress)
-                    if (newProgress >= 85 && !mainFrameFailed) {
+                    if (newProgress >= 75) {
                         loadingOverlay.visibility = View.GONE
                     }
                 }
@@ -322,13 +345,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun createErrorOverlay(): LinearLayout {
         errorTitle = TextView(this@MainActivity).apply {
-            text = "Unable to connect to Cinevo"
+            text = "Unable to load Cinevo"
             setTextColor(Color.WHITE)
             textSize = 20f
             gravity = Gravity.CENTER
         }
         errorMessage = TextView(this@MainActivity).apply {
-            text = "Check your internet connection and try again."
+            text = "Tap Retry to reload the app."
             setTextColor(Color.parseColor("#a1a1aa"))
             textSize = 14f
             gravity = Gravity.CENTER
@@ -341,26 +364,11 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#e50914"))
             setTextColor(Color.WHITE)
             setPadding(48, 20, 48, 20)
-            setOnClickListener { loadTargetUrl(currentUrl) }
-        }
-        changeUrlButton = Button(this@MainActivity).apply {
-            text = "Change URL"
-            isFocusable = true
-            isFocusableInTouchMode = true
-            setBackgroundColor(Color.parseColor("#27272a"))
-            setTextColor(Color.WHITE)
-            setPadding(48, 20, 48, 20)
-            setOnClickListener { showChangeUrlDialog() }
-        }
-
-        val buttonRow = LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            addView(retryButton)
-            addView(View(this@MainActivity).apply {
-                layoutParams = LinearLayout.LayoutParams(24, 1)
-            })
-            addView(changeUrlButton)
+            setOnClickListener {
+                errorOverlay.visibility = View.GONE
+                loadingOverlay.visibility = View.VISIBLE
+                webView.loadUrl(LOCAL_ORIGIN)
+            }
         }
 
         return LinearLayout(this).apply {
@@ -376,39 +384,8 @@ class MainActivity : AppCompatActivity() {
 
             addView(errorTitle)
             addView(errorMessage)
-            addView(buttonRow)
+            addView(retryButton)
         }
-    }
-
-    private fun showChangeUrlDialog() {
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_TEXT_VARIATION_URI
-            setText(currentUrl)
-            hint = "https://your-cinevo-domain.pages.dev"
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle("Cinevo Server URL")
-            .setMessage("Enter your live Cinevo website URL:")
-            .setView(input)
-            .setPositiveButton("Save & Load") { _, _ ->
-                val raw = input.text.toString().trim()
-                val normalized = when {
-                    raw.startsWith("https://") || raw.startsWith("http://") -> raw
-                    raw.isNotEmpty() -> "https://$raw"
-                    else -> BuildConfig.CINEVO_URL
-                }
-                saveUrl(normalized)
-                loadTargetUrl(normalized)
-            }
-            .setNeutralButton("Reset Default") { _, _ ->
-                saveUrl(BuildConfig.CINEVO_URL)
-                loadTargetUrl(BuildConfig.CINEVO_URL)
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
     }
 
     private fun injectTvRemoteSupport(view: WebView?) {
@@ -533,7 +510,6 @@ class MainActivity : AppCompatActivity() {
                 hide(WindowInsetsCompat.Type.systemBars())
             }
         } else {
-            // Safe layout on Android 12 phones (prevents cutout/zero-height WebView bugs)
             WindowCompat.setDecorFitsSystemWindows(window, true)
             WindowInsetsControllerCompat(window, window.decorView).apply {
                 isAppearanceLightStatusBars = false
