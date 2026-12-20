@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Clock, Play, Trash2, Film, Tv } from 'lucide-react';
 import { useHistory } from '../../hooks/useMedia';
-import { getTmdbImageUrl } from '../../lib/utils';
+import { FallbackImage } from '../../components/ui/FallbackImage';
 import { guestStorage } from '../../lib/guestStorage';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -85,8 +85,9 @@ export default function HistoryPage() {
                 className="group relative rounded-2xl overflow-hidden bg-zinc-900 border border-white/5 hover:border-brand-red/50 transition-all shadow-xl"
               >
                 <div className="relative aspect-video w-full bg-zinc-800">
-                  <Image
-                    src={getTmdbImageUrl(item.posterPath, 'w500')}
+                  <FallbackImage
+                    path={item.posterPath}
+                    tmdbSize="w500"
                     alt={item.title}
                     fill
                     sizes="(max-width: 640px) 300px, 350px"

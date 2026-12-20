@@ -18,6 +18,7 @@ import {
 import { HeroBanner } from '../components/hero/HeroBanner';
 import { MovieRow } from '../components/movie-row/MovieRow';
 import { MovieCard } from '../components/movie-card/MovieCard';
+import { FallbackImage } from '../components/ui/FallbackImage';
 import { HeroSkeleton, MovieRowSkeleton } from '../components/ui/Skeleton';
 import { getTmdbImageUrl } from '../lib/utils';
 
@@ -272,8 +273,9 @@ export default function HomePage() {
                   className="group relative flex-shrink-0 w-64 rounded-xl overflow-hidden bg-zinc-900 border border-white/5 hover:border-brand-red/50 transition duration-300"
                 >
                   <Link href={watchUrl} className="block relative aspect-video w-full bg-zinc-800">
-                    <Image
-                      src={getTmdbImageUrl(item.posterPath, 'w500')}
+                    <FallbackImage
+                      path={item.posterPath}
+                      tmdbSize="w500"
                       alt={item.title}
                       fill
                       sizes="256px"
@@ -305,7 +307,7 @@ export default function HomePage() {
       )}
 
       {/* Main Content Rows */}
-      <div className="-mt-12 md:-mt-20 relative z-20 space-y-6 pb-8">
+      <div className={`relative z-20 space-y-6 pb-8 ${history.length > 0 ? 'mt-4' : '-mt-12 md:-mt-20'}`}>
         {/* 1. Explore by Mood & Genre */}
         <section className="pt-4">
           <div className="px-4 md:px-12 mb-3">
