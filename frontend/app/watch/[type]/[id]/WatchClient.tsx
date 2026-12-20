@@ -157,31 +157,54 @@ export default function WatchClient({
   }, [autoFailover, hasIframeLoaded, playback, activeServerId, autoSwitchCount, selectServer]);
 
   const toggleFullscreen = useCallback(async () => {
+    const next = !isFullscreen;
+    setIsFullscreen(next);
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
+      if (!next) {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        }
       } else if (playerContainerRef.current?.requestFullscreen) {
         await playerContainerRef.current.requestFullscreen();
       }
     } catch {
-      // Ignore fullscreen rejections on restricted browsers
+      // Android TV WebView often rejects div.requestFullscreen(); CSS fixed fullscreen remains active
     }
-  }, []);
+  }, [isFullscreen]);
+
+  useEffect(() => {
+    if (isFullscreen) {
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prevOverflow;
+      };
+    }
+  }, [isFullscreen]);
 
   useEffect(() => {
     const onFullscreenChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      if (!document.fullscreenElement) {
+        setIsFullscreen(false);
+      } else {
+        setIsFullscreen(true);
+      }
     };
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
 
-  // Keyboard shortcuts: T for Theater Mode, F for Fullscreen, N for Next Server
+  // Keyboard shortcuts: T for Theater Mode, F for Fullscreen, Escape to exit fullscreen, N for Next Server
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key.toLowerCase() === 't') {
+      if (e.key === 'Escape' && isFullscreen) {
+        setIsFullscreen(false);
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } else if (e.key.toLowerCase() === 't') {
         setIsTheaterMode((prev) => !prev);
       } else if (e.key.toLowerCase() === 'f') {
         toggleFullscreen();
@@ -193,7 +216,7 @@ export default function WatchClient({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [playback, activeServerId, selectServer, toggleFullscreen]);
+  }, [playback, activeServerId, selectServer, toggleFullscreen, isFullscreen]);
 
   useEffect(() => {
     if (playback?.servers && playback.servers.length > 0) {
@@ -271,7 +294,11 @@ export default function WatchClient({
             {activeServer && activeServer.type === 'embed' ? (
               <div
                 ref={playerContainerRef}
-                className={`relative w-full bg-black ${isFullscreen ? 'h-screen w-screen' : 'aspect-video max-h-[85vh]'}`}
+                className={`bg-black ${
+                  isFullscreen
+                    ? 'fixed inset-0 z-[9999] w-screen h-screen'
+                    : 'relative w-full aspect-video max-h-[85vh]'
+                }`}
               >
                 {/* Header Back & Info Bar */}
                 <div className="absolute top-0 left-0 right-0 p-3.5 bg-gradient-to-b from-black/80 to-transparent flex items-center justify-between z-20 pointer-events-none">
