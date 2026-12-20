@@ -129,16 +129,92 @@ export const DISCOVER_PRESETS: MoodPreset[] = [
 ];
 
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY || 'a9747fa4c63043ac63a74fbb0c0000ae';
-const TMDB_PROXY_URL = process.env.NEXT_PUBLIC_TMDB_PROXY_URL?.trim().replace(/\/+$/, '');
-const TMDB_BASE_URL = TMDB_PROXY_URL || 'https://api.themoviedb.org/3';
+const DIRECT_TMDB_URL = 'https://api.themoviedb.org/3';
+
+function parseProxyList(single?: string, list?: string): string[] {
+  const raw: string[] = [];
+  if (single?.trim()) raw.push(single.trim());
+  if (list?.trim()) {
+    for (const entry of list.split(',')) {
+      if (entry.trim()) raw.push(entry.trim());
+    }
+  }
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const item of raw) {
+    const clean = item.replace(/\/+$/, '');
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      normalized.push(clean);
+    }
+  }
+  return normalized;
+}
+
+const TMDB_BASE_URLS: string[] = (() => {
+  const configured = parseProxyList(
+    process.env.NEXT_PUBLIC_TMDB_PROXY_URL,
+    process.env.NEXT_PUBLIC_TMDB_PROXY_URLS
+  );
+  if (!configured.includes(DIRECT_TMDB_URL)) {
+    configured.push(DIRECT_TMDB_URL);
+  }
+  return configured;
+})();
+
+let activeTmdbBaseIndex = 0;
 
 const tmdbClient = axios.create({
-  baseURL: TMDB_BASE_URL,
+  baseURL: TMDB_BASE_URLS[0],
   timeout: 6000,
   params: {
     api_key: TMDB_API_KEY,
   },
 });
+
+tmdbClient.interceptors.request.use((config) => {
+  const retryConfig = config as typeof config & { __triedBases?: string[] };
+  if (!retryConfig.__triedBases) {
+    config.baseURL = TMDB_BASE_URLS[activeTmdbBaseIndex];
+  }
+  return config;
+});
+
+tmdbClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const config = error?.config as
+      | (import('axios').InternalAxiosRequestConfig & { __triedBases?: string[] })
+      | undefined;
+    if (!config || TMDB_BASE_URLS.length <= 1) {
+      return Promise.reject(error);
+    }
+
+    const status: number | undefined = error?.response?.status;
+    // Retry on network blocks/timeouts (no status), ISP block pages (403), rate limits (429), or upstream 5xx
+    const shouldFailover =
+      status === undefined || status === 403 || status === 429 || status >= 500;
+    if (!shouldFailover) {
+      return Promise.reject(error);
+    }
+
+    const currentBase = (config.baseURL || TMDB_BASE_URLS[activeTmdbBaseIndex]).replace(/\/+$/, '');
+    const tried = new Set<string>(config.__triedBases || []);
+    tried.add(currentBase);
+
+    const nextIndex = TMDB_BASE_URLS.findIndex((url) => !tried.has(url));
+    if (nextIndex === -1) {
+      return Promise.reject(error);
+    }
+
+    const nextBase = TMDB_BASE_URLS[nextIndex];
+    activeTmdbBaseIndex = nextIndex;
+    config.__triedBases = Array.from(tried);
+    config.baseURL = nextBase;
+
+    return tmdbClient.request(config);
+  }
+);
 
 const VIDKING_BASE = 'https://www.vidking.net/embed';
 

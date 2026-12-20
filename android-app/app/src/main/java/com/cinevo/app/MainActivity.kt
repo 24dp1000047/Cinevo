@@ -177,6 +177,7 @@ class MainActivity : AppCompatActivity() {
             isFocusable = true
             isFocusableInTouchMode = true
             overScrollMode = View.OVER_SCROLL_NEVER
+            setLayerType(View.LAYER_TYPE_HARDWARE, null)
 
             settings.apply {
                 javaScriptEnabled = true
@@ -194,6 +195,9 @@ class MainActivity : AppCompatActivity() {
                 setSupportZoom(false)
                 builtInZoomControls = false
                 displayZoomControls = false
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    offscreenPreRaster = true
+                }
                 @Suppress("DEPRECATION")
                 setRenderPriority(WebSettings.RenderPriority.HIGH)
 
@@ -450,6 +454,12 @@ class MainActivity : AppCompatActivity() {
                   -webkit-overflow-scrolling: touch;
                   will-change: scroll-position;
                 }
+                ${if (BuildConfig.IS_TV) """
+                *, *::before, *::after {
+                  animation-duration: 0.01ms !important;
+                  transition-duration: 0.08s !important;
+                }
+                """ else ""}
                 .adsbygoogle, [id^="google_ads_"], [class*="popunder"], [id*="adsterra"] {
                   display: none !important;
                 }
@@ -463,47 +473,98 @@ class MainActivity : AppCompatActivity() {
     private fun injectTvRemoteSupport(view: WebView?) {
         val js = """
             (function() {
-              if (window.__cinevoTvInjected) return;
+              if (window.__cinevoTvInjected) {
+                if (window.__cinevoUpdateCursor) window.__cinevoUpdateCursor();
+                return;
+              }
               window.__cinevoTvInjected = true;
               const style = document.createElement('style');
               style.innerHTML = `
                 a:focus, button:focus, input:focus, select:focus, [tabindex]:focus {
                   outline: 3px solid #fbbf24 !important;
                   outline-offset: 2px !important;
-                  border-radius: 10px !important;
-                  box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.25) !important;
-                  transition: outline 0.12s ease, transform 0.12s ease !important;
                 }
                 body { cursor: none; }
+                #cinevo-tv-cursor {
+                  position: fixed;
+                  z-index: 2147483647;
+                  pointer-events: none;
+                  border: 3px solid #fbbf24;
+                  border-radius: 12px;
+                  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.35), 0 0 18px rgba(251, 191, 36, 0.65);
+                  transition: top 0.08s ease-out, left 0.08s ease-out, width 0.08s ease-out, height 0.08s ease-out;
+                  display: none;
+                }
               `;
               document.head.appendChild(style);
 
+              const cursor = document.createElement('div');
+              cursor.id = 'cinevo-tv-cursor';
+              document.body.appendChild(cursor);
+
+              function updateCursor(targetEl) {
+                const el = targetEl || document.activeElement;
+                if (!el || el === document.body || el === document.documentElement) {
+                  cursor.style.display = 'none';
+                  return;
+                }
+                const boxEl = el.closest('[data-tv-card="true"]') || el;
+                const r = boxEl.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) {
+                  cursor.style.display = 'none';
+                  return;
+                }
+                cursor.style.display = 'block';
+                cursor.style.top = (r.top - 3) + 'px';
+                cursor.style.left = (r.left - 3) + 'px';
+                cursor.style.width = (r.width + 6) + 'px';
+                cursor.style.height = (r.height + 6) + 'px';
+              }
+
+              window.__cinevoUpdateCursor = updateCursor;
+              document.addEventListener('focusin', (e) => updateCursor(e.target), true);
+              window.addEventListener('scroll', () => updateCursor(), { passive: true, capture: true });
+              window.addEventListener('resize', () => updateCursor(), { passive: true });
+
               function getFocusable() {
-                return Array.from(document.querySelectorAll('a[href], button:not([disabled]), input, select, [role="button"], [tabindex]:not([tabindex="-1"])'))
-                  .filter(el => {
-                    const r = el.getBoundingClientRect();
-                    return r.width > 0 && r.height > 0 && window.getComputedStyle(el).visibility !== 'hidden';
-                  });
+                const raw = document.querySelectorAll('a[href], button:not([disabled]), input, select, [role="button"], [tabindex]:not([tabindex="-1"])');
+                const out = [];
+                for (let i = 0; i < raw.length; i++) {
+                  const el = raw[i];
+                  if (el.tabIndex < 0) continue;
+                  if (el.getClientRects().length === 0) continue;
+                  const r = el.getBoundingClientRect();
+                  if (r.width > 0 && r.height > 0) {
+                    out.push(el);
+                  }
+                }
+                return out;
+              }
+
+              function focusAndScroll(el) {
+                el.focus({ preventScroll: true });
+                el.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
+                requestAnimationFrame(() => updateCursor(el));
               }
 
               function moveFocus(dir) {
                 const els = getFocusable();
                 if (!els.length) return;
                 const active = document.activeElement;
-                if (!active || !els.includes(active)) {
-                  els[0].focus();
-                  els[0].scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                if (!active || els.indexOf(active) === -1) {
+                  focusAndScroll(els[0]);
                   return;
                 }
-                const a = active.getBoundingClientRect();
+                const a = (active.closest('[data-tv-card="true"]') || active).getBoundingClientRect();
                 const acx = a.left + a.width / 2;
                 const acy = a.top + a.height / 2;
                 let best = null;
                 let bestScore = Infinity;
 
-                for (const el of els) {
+                for (let i = 0; i < els.length; i++) {
+                  const el = els[i];
                   if (el === active) continue;
-                  const b = el.getBoundingClientRect();
+                  const b = (el.closest('[data-tv-card="true"]') || el).getBoundingClientRect();
                   const bcx = b.left + b.width / 2;
                   const bcy = b.top + b.height / 2;
                   const dx = bcx - acx;
@@ -524,8 +585,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (best) {
-                  best.focus();
-                  best.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                  focusAndScroll(best);
                 }
               }
 

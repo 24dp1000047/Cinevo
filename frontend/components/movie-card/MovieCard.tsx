@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Play, Plus, Check, Star, Film } from 'lucide-react';
 import { Movie, TVShow } from '../../types';
-import { getTmdbImageUrl, formatScore, formatReleaseYear, cn } from '../../lib/utils';
+import { getTmdbImageFallbackUrls, formatScore, formatReleaseYear, cn } from '../../lib/utils';
 import { useWatchlist } from '../../hooks/useMedia';
 import { TrailerModal } from '../trailer/TrailerModal';
 
@@ -18,6 +18,7 @@ interface MovieCardProps {
 
 export function MovieCard({ item, mediaType, priority = false, className }: MovieCardProps) {
   const [isTrailerOpen, setIsTrailerOpen] = useState(false);
+  const [imgIndex, setImgIndex] = useState(0);
 
   const type =
     mediaType ||
@@ -25,7 +26,8 @@ export function MovieCard({ item, mediaType, priority = false, className }: Movi
     ((item as Movie).title !== undefined ? 'movie' : 'tv');
   const title = (item as Movie).title || (item as TVShow).name || 'Untitled';
   const releaseDate = (item as Movie).release_date || (item as TVShow).first_air_date;
-  const posterUrl = getTmdbImageUrl(item.poster_path, 'w500');
+  const posterCandidates = getTmdbImageFallbackUrls(item.poster_path, 'w500');
+  const posterUrl = posterCandidates[Math.min(imgIndex, posterCandidates.length - 1)];
 
   const { data: watchlist = [], toggleWatchlist } = useWatchlist();
   const isBookmarked = watchlist.some(
@@ -50,8 +52,9 @@ export function MovieCard({ item, mediaType, priority = false, className }: Movi
   return (
     <>
       <div
+        data-tv-card="true"
         className={cn(
-          'group/card relative flex-shrink-0 select-none transition-all duration-300 hover:scale-[1.04] hover:z-20',
+          'group/card relative flex-shrink-0 select-none rounded-xl transition-transform duration-200 hover:scale-[1.04] hover:z-20 focus-within:scale-[1.04] focus-within:z-20 focus-within:ring-3 focus-within:ring-amber-400',
           className || 'w-40 sm:w-48 md:w-52'
         )}
       >
@@ -64,6 +67,11 @@ export function MovieCard({ item, mediaType, priority = false, className }: Movi
               fill
               sizes="(max-width: 640px) 160px, (max-width: 768px) 192px, 208px"
               priority={priority}
+              onError={() => {
+                setImgIndex((prev) =>
+                  prev < posterCandidates.length - 1 ? prev + 1 : prev
+                );
+              }}
               className="object-cover transition-transform duration-500 group-hover/card:scale-105"
             />
           </Link>
@@ -97,6 +105,7 @@ export function MovieCard({ item, mediaType, priority = false, className }: Movi
             <div className="flex items-center gap-2.5 pointer-events-auto">
               <Link
                 href={watchUrl}
+                tabIndex={-1}
                 className="flex items-center justify-center w-10 h-10 rounded-full bg-brand-red text-white hover:bg-red-700 transition shadow-lg shadow-red-900/40 hover:scale-110"
                 title="Watch Now"
               >
@@ -104,6 +113,8 @@ export function MovieCard({ item, mediaType, priority = false, className }: Movi
               </Link>
 
               <button
+                type="button"
+                tabIndex={-1}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -116,6 +127,8 @@ export function MovieCard({ item, mediaType, priority = false, className }: Movi
               </button>
 
               <button
+                type="button"
+                tabIndex={-1}
                 onClick={handleToggleWatchlist}
                 className={`flex items-center justify-center w-10 h-10 rounded-full border transition backdrop-blur-md hover:scale-110 ${
                   isBookmarked
