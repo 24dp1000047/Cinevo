@@ -336,6 +336,16 @@ class MainActivity : AppCompatActivity() {
             }
 
             webChromeClient = object : WebChromeClient() {
+                override fun onCreateWindow(
+                    view: WebView?,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: android.os.Message?
+                ): Boolean {
+                    // Block all popup/new-window ads from embedded players
+                    return false
+                }
+
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                     super.onProgressChanged(view, newProgress)
                     if (newProgress >= 75) {
@@ -458,6 +468,22 @@ class MainActivity : AppCompatActivity() {
               } catch (_) {
                 window.open = function() { return null; };
               }
+
+              // Block synthetic/popunder _blank ad links inside the top-level document
+              document.addEventListener('click', function(e) {
+                const a = e.target && e.target.closest ? e.target.closest('a[target="_blank"]') : null;
+                if (!a) return;
+                try {
+                  const u = new URL(a.href, window.location.href);
+                  const allowed = u.hostname === 'cinevo.local' || u.hostname === 'github.com' || u.hostname.endsWith('.github.io');
+                  if (!allowed) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }
+                } catch (_) {
+                  e.preventDefault();
+                }
+              }, true);
 
               // GPU-smooth styling: remove expensive blur lag & tap flashes on mobile/TV WebView
               const style = document.createElement('style');

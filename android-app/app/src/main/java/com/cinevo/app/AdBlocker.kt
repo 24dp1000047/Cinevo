@@ -3,8 +3,11 @@ package com.cinevo.app
 import android.net.Uri
 import android.webkit.WebResourceResponse
 import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicInteger
 
 object AdBlocker {
+    val blockedCount = AtomicInteger(0)
+
     // Domains never to block (Cinevo UI, metadata, images, direct video formats)
     private val ALLOW_HOSTS = setOf(
         "cinevo.local",
@@ -112,15 +115,46 @@ object AdBlocker {
         "adspyglass.com",
         "adserver.org",
         "adsymptotic.com",
-        "juicyads.com",
-        "plausible.io"
+        "plausible.io",
+        "rtmark.net",
+        "onmarshtomorrow.com",
+        "aistakes.com",
+        "whispersp.com",
+        "outridge.com",
+        "bvtpk.com",
+        "glizauvo.net",
+        "pushwhy.com",
+        "pushame.com",
+        "pnd.su",
+        "inpagepush.com",
+        "richpush.co",
+        "evadav.com",
+        "rollerads.com",
+        "galaksion.com",
+        "clickster.net",
+        "ero-advertising.com",
+        "plugrush.com",
+        "popmyads.com",
+        "adxpansion.com",
+        "yllix.com",
+        "a-ads.com",
+        "syndication.exdynsrv.com",
+        "exdynsrv.com",
+        "optinmonster.com",
+        "onesignal.com",
+        "fbcdn.net",
+        "connect.facebook.net",
+        "ads.twitter.com",
+        "analytics.tiktok.com"
     )
 
     private val AD_KEYWORDS = listOf(
-        "popunder", "popads", "adsterra", "propeller", "monetag",
+        "popunder", "popads", "clickunder", "adsterra", "propeller", "monetag",
         "doubleclick", "googlesyndication", "clickadu", "exoclick",
         "hilltopads", "admaven", "trafficjunky", "juicyads",
-        "/pagead/", "/adserver/", "/pop.js", "/popunder.js", "/ads.js"
+        "inpagepush", "vignette", "interstitial", "vast.xml", "preroll",
+        "/pagead/", "/adserver/", "/adframe/", "/advert/", "/pop.js",
+        "/popunder.js", "/ads.js", "/banner.js", "/vast/"
     )
 
     private val MEDIA_EXTENSIONS = listOf(
@@ -143,6 +177,7 @@ object AdBlocker {
         // Exact or subdomain match against known ad networks
         for (domain in AD_DOMAINS) {
             if (host == domain || host.endsWith(".$domain")) {
+                blockedCount.incrementAndGet()
                 return true
             }
         }
@@ -150,6 +185,7 @@ object AdBlocker {
         // Heuristic match on third-party ad scripts/endpoints
         for (kw in AD_KEYWORDS) {
             if (host.contains(kw) || path.contains(kw)) {
+                blockedCount.incrementAndGet()
                 return true
             }
         }

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { QueryProvider } from '../lib/queryProvider';
 import { Navbar } from '../components/navbar/Navbar';
+import { AdShield } from '../components/security/AdShield';
 
 export const metadata: Metadata = {
   title: 'Cinevo — Public-First Streaming Experience',
@@ -25,6 +26,7 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className="bg-[#09090b] text-zinc-100 min-h-screen flex flex-col selection:bg-brand-red selection:text-white">
         <QueryProvider>
+          <AdShield />
           <Navbar />
           <main className="flex-1 shrink-0 pb-16 w-full md:pl-20">{children}</main>
 
