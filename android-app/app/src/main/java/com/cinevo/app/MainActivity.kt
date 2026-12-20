@@ -54,6 +54,13 @@ class MainActivity : AppCompatActivity() {
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var lastBackPressMs = 0L
+    private val updateHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val periodicUpdateCheck = object : Runnable {
+        override fun run() {
+            AppUpdater.checkForUpdate(this@MainActivity)
+            updateHandler.postDelayed(this, 5 * 60 * 1000L) // Re-check every 5 minutes while open
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,7 +95,19 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl(LOCAL_ORIGIN)
 
         // Check GitHub Releases for newer APK versions & notify automatically
+        AppUpdater.checkForUpdate(this, force = true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateHandler.removeCallbacks(periodicUpdateCheck)
+        updateHandler.postDelayed(periodicUpdateCheck, 5 * 60 * 1000L)
         AppUpdater.checkForUpdate(this)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        updateHandler.removeCallbacks(periodicUpdateCheck)
     }
 
     private fun resolveLocalAsset(rawPath: String?): WebResourceResponse? {
@@ -675,6 +694,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        updateHandler.removeCallbacks(periodicUpdateCheck)
         if (::webView.isInitialized) {
             webView.destroy()
         }

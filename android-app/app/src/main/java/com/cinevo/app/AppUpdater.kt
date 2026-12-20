@@ -34,15 +34,27 @@ object AppUpdater {
     private const val NOTIFICATION_ID = 1001
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile private var lastCheckMs = 0L
+    @Volatile private var isDialogShowing = false
+    @Volatile private var dismissedVersionCode = 0
 
-    fun checkForUpdate(activity: Activity) {
+    fun checkForUpdate(activity: Activity, force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && (isDialogShowing || now - lastCheckMs < 60_000L)) {
+            return
+        }
+        lastCheckMs = now
         executor.execute {
             try {
-                val conn = (URL(BuildConfig.UPDATE_JSON_URL).openConnection() as HttpURLConnection).apply {
+                val sep = if (BuildConfig.UPDATE_JSON_URL.contains('?')) '&' else '?'
+                val urlWithBust = "${BuildConfig.UPDATE_JSON_URL}${sep}t=${System.currentTimeMillis()}"
+                val conn = (URL(urlWithBust).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8000
                     readTimeout = 8000
+                    useCaches = false
                     instanceFollowRedirects = true
                     requestMethod = "GET"
+                    setRequestProperty("Cache-Control", "no-cache")
                 }
                 if (conn.responseCode != 200) {
                     conn.disconnect()
@@ -61,10 +73,10 @@ object AppUpdater {
                 }
                 val notes = json.optString("notes", "Bug fixes and improvements.")
 
-                if (remoteCode > BuildConfig.VERSION_CODE && apkUrl.startsWith("https://")) {
+                if (remoteCode > BuildConfig.VERSION_CODE && remoteCode != dismissedVersionCode && apkUrl.startsWith("https://")) {
                     val info = UpdateInfo(remoteCode, remoteName, apkUrl, notes)
                     mainHandler.post {
-                        if (!activity.isFinishing && !activity.isDestroyed) {
+                        if (!activity.isFinishing && !activity.isDestroyed && !isDialogShowing) {
                             showUpdateNotification(activity, info)
                             showUpdateDialog(activity, info)
                         }
@@ -116,11 +128,14 @@ object AppUpdater {
     }
 
     private fun showUpdateDialog(activity: Activity, info: UpdateInfo) {
+        if (isDialogShowing) return
+        isDialogShowing = true
         AlertDialog.Builder(activity)
             .setTitle("New Update Available (v${info.versionName})")
             .setMessage("${info.notes}\n\nInstalled: v${BuildConfig.VERSION_NAME}\nLatest: v${info.versionName}")
             .setCancelable(true)
             .setPositiveButton("Update Now") { _, _ ->
+                isDialogShowing = false
                 if (canInstallPackages(activity)) {
                     downloadAndInstall(activity, info)
                 } else {
@@ -132,7 +147,13 @@ object AppUpdater {
                     openInstallPermissionSettings(activity)
                 }
             }
-            .setNegativeButton("Later", null)
+            .setNegativeButton("Later") { _, _ ->
+                isDialogShowing = false
+                dismissedVersionCode = info.versionCode
+            }
+            .setOnCancelListener {
+                isDialogShowing = false
+            }
             .show()
     }
 
