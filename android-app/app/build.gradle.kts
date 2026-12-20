@@ -44,6 +44,11 @@ android {
         buildConfig = true
     }
 
+    // Keep Next.js _next/ static directory inside APK assets (default AAPT2 ignores _* dirs!)
+    androidResources {
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
