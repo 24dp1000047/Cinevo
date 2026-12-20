@@ -22,14 +22,22 @@ export function AdShield() {
     if (w.__cinevoWebShield) return;
     w.__cinevoWebShield = true;
 
-    // 1. Block unsolicited window.open popups/popunders
-    const originalOpen = window.open.bind(window);
-    window.open = ((url?: string | URL, target?: string, features?: string) => {
-      if (url && isAllowedUrl(String(url))) {
-        return originalOpen(url, target, features);
+    // 1. Block unsolicited window.open popups/popunders (skip if native WebView already locked window.open)
+    let originalOpen: typeof window.open | null = null;
+    try {
+      const desc = Object.getOwnPropertyDescriptor(window, 'open');
+      if (!desc || desc.writable !== false) {
+        originalOpen = window.open.bind(window);
+        window.open = ((url?: string | URL, target?: string, features?: string) => {
+          if (url && isAllowedUrl(String(url))) {
+            return originalOpen!(url, target, features);
+          }
+          return null;
+        }) as typeof window.open;
       }
-      return null;
-    }) as typeof window.open;
+    } catch {
+      // Native Android WebView may define window.open as non-writable/non-configurable
+    }
 
     // 2. Block unexpected third-party target="_blank" hijacks in top-level DOM
     const handleClick = (e: MouseEvent) => {
@@ -65,7 +73,13 @@ export function AdShield() {
 
     return () => {
       document.removeEventListener('click', handleClick, true);
-      window.open = originalOpen;
+      if (originalOpen) {
+        try {
+          window.open = originalOpen;
+        } catch {
+          // Ignore if read-only
+        }
+      }
       w.__cinevoWebShield = false;
     };
   }, []);

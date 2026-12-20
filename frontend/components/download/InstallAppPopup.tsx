@@ -18,7 +18,11 @@ export function InstallAppPopup() {
     // Never show inside the installed Android / Android TV APK wrapper
     if (window.location.hostname === 'cinevo.local') return;
     // Only show once per browser session
-    if (sessionStorage.getItem(DISMISS_KEY) === '1') return;
+    try {
+      if (sessionStorage.getItem(DISMISS_KEY) === '1') return;
+    } catch {
+      // Ignore storage access errors
+    }
 
     const timer = setTimeout(() => {
       setIsOpen(true);
