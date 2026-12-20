@@ -129,7 +129,8 @@ export const DISCOVER_PRESETS: MoodPreset[] = [
 ];
 
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY || 'a9747fa4c63043ac63a74fbb0c0000ae';
-const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+const TMDB_PROXY_URL = process.env.NEXT_PUBLIC_TMDB_PROXY_URL?.trim().replace(/\/+$/, '');
+const TMDB_BASE_URL = TMDB_PROXY_URL || 'https://api.themoviedb.org/3';
 
 const tmdbClient = axios.create({
   baseURL: TMDB_BASE_URL,

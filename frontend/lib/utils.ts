@@ -23,6 +23,8 @@ export function formatScore(score?: number): string {
   return score.toFixed(1);
 }
 
+const TMDB_IMAGE_PROXY_URL = process.env.NEXT_PUBLIC_TMDB_IMAGE_PROXY_URL?.trim().replace(/\/+$/, '');
+
 export function getTmdbImageUrl(path: string | null | undefined, size: 'w500' | 'original' = 'w500'): string {
   if (!path) {
     return 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=1000&auto=format&fit=crop';
@@ -30,5 +32,6 @@ export function getTmdbImageUrl(path: string | null | undefined, size: 'w500' | 
   if (path.startsWith('http')) {
     return path;
   }
-  return `https://image.tmdb.org/t/p/${size}${path}`;
+  const base = TMDB_IMAGE_PROXY_URL || 'https://image.tmdb.org/t/p';
+  return `${base}/${size}${path}`;
 }

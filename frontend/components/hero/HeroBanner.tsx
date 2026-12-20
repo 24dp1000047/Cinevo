@@ -13,10 +13,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Flame,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { Movie, TVShow } from '../../types';
 import { getTmdbImageUrl, formatScore, formatReleaseYear, formatMinutes } from '../../lib/utils';
-import { useWatchlist } from '../../hooks/useMedia';
+import { useWatchlist, useMediaVideos } from '../../hooks/useMedia';
 import { TrailerModal } from '../trailer/TrailerModal';
 
 interface HeroBannerProps {
@@ -36,11 +38,56 @@ export function HeroBanner({ item: singleItem, items: itemArray }: HeroBannerPro
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isTrailerOpen, setIsTrailerOpen] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [showBgTrailer, setShowBgTrailer] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const trailerIframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const { data: watchlist = [], toggleWatchlist } = useWatchlist();
 
   const currentItem = activeItems[currentIndex] || activeItems[0];
+  const currentIsMovie = currentItem ? (currentItem as Movie).title !== undefined : true;
+  const currentType: 'movie' | 'tv' = currentIsMovie ? 'movie' : 'tv';
+  const { data: videos = [] } = useMediaVideos(currentType, currentItem?.id || 0);
+
+  const ytVideos = videos.filter((v) => v.site === 'YouTube');
+  const bestTrailer =
+    ytVideos.find((v) => v.type === 'Trailer' && v.official) ||
+    ytVideos.find((v) => v.type === 'Trailer') ||
+    ytVideos.find((v) => v.type === 'Teaser') ||
+    ytVideos[0];
+  const trailerKey = bestTrailer?.key || null;
+
+  // Delay background trailer fade-in slightly for a smooth transition
+  useEffect(() => {
+    setShowBgTrailer(false);
+    setIsMuted(true);
+    if (!trailerKey) return;
+    const t = setTimeout(() => setShowBgTrailer(true), 1000);
+    return () => clearTimeout(t);
+  }, [currentItem?.id, trailerKey]);
+
+  const toggleTrailerMute = () => {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    const win = trailerIframeRef.current?.contentWindow;
+    if (win) {
+      win.postMessage(
+        JSON.stringify({
+          event: 'command',
+          func: nextMuted ? 'mute' : 'unMute',
+          args: [],
+        }),
+        '*'
+      );
+      if (!nextMuted) {
+        win.postMessage(
+          JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+          '*'
+        );
+      }
+    }
+  };
 
   const handleNext = useCallback(() => {
     if (activeItems.length <= 1) return;
@@ -52,21 +99,22 @@ export function HeroBanner({ item: singleItem, items: itemArray }: HeroBannerPro
     setCurrentIndex((prev) => (prev - 1 + activeItems.length) % activeItems.length);
   }, [activeItems.length]);
 
-  // Auto-rotation timer
+  // Auto-rotation timer (pauses if user unmuted trailer, hovers, or opens modal)
   useEffect(() => {
-    if (activeItems.length <= 1 || isHovered || isTrailerOpen) {
+    if (activeItems.length <= 1 || isHovered || isTrailerOpen || (showBgTrailer && trailerKey && !isMuted)) {
       if (timerRef.current) clearInterval(timerRef.current);
       return;
     }
 
+    const interval = showBgTrailer && trailerKey ? 22000 : ROTATION_INTERVAL_MS;
     timerRef.current = setInterval(() => {
       handleNext();
-    }, ROTATION_INTERVAL_MS);
+    }, interval);
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [activeItems.length, isHovered, isTrailerOpen, handleNext, currentIndex]);
+  }, [activeItems.length, isHovered, isTrailerOpen, handleNext, currentIndex, showBgTrailer, trailerKey, isMuted]);
 
   if (!currentItem) return null;
 
@@ -126,9 +174,45 @@ export function HeroBanner({ item: singleItem, items: itemArray }: HeroBannerPro
           );
         })}
 
+        {/* Auto-Playing Background Trailer Layer */}
+        {trailerKey && showBgTrailer && !isTrailerOpen && (
+          <div className="absolute inset-0 z-[1] overflow-hidden pointer-events-none">
+            <iframe
+              ref={trailerIframeRef}
+              key={trailerKey}
+              src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&loop=1&playlist=${trailerKey}&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&enablejsapi=1&disablekb=1`}
+              title={`${title} Trailer Background`}
+              allow="autoplay; encrypted-media; picture-in-picture"
+              className="absolute top-1/2 left-1/2 w-[140%] h-[140%] -translate-x-1/2 -translate-y-1/2 scale-110 opacity-75 pointer-events-none border-0 transition-opacity duration-1000"
+            />
+          </div>
+        )}
+
         {/* Cinematic Gradient Overlays */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/40 to-transparent z-10" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#09090b] via-[#09090b]/75 to-transparent z-10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/40 to-transparent z-10 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#09090b] via-[#09090b]/75 to-transparent z-10 pointer-events-none" />
+
+        {/* Unmute / Mute Trailer Floating Button (matching reference screenshot) */}
+        {trailerKey && showBgTrailer && !isTrailerOpen && (
+          <button
+            type="button"
+            onClick={toggleTrailerMute}
+            className="absolute right-5 md:right-12 top-1/2 -translate-y-1/2 z-30 flex items-center gap-2 px-4 py-2 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 text-white text-xs sm:text-sm font-semibold backdrop-blur-md shadow-xl transition hover:scale-105 cursor-pointer"
+            aria-label={isMuted ? 'Unmute Trailer' : 'Mute Trailer'}
+          >
+            {isMuted ? (
+              <>
+                <VolumeX className="w-4 h-4" />
+                <span>Unmute Trailer</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="w-4 h-4 text-amber-400" />
+                <span>Mute Trailer</span>
+              </>
+            )}
+          </button>
+        )}
 
         {/* Left / Right Arrow Carousel Buttons */}
         {activeItems.length > 1 && (
