@@ -479,7 +479,7 @@ class MainActivity : AppCompatActivity() {
               document.head.appendChild(style);
 
               function getFocusable() {
-                return Array.from(document.querySelectorAll('a[href], button:not([disabled]), input, select, [tabindex="0"]'))
+                return Array.from(document.querySelectorAll('a[href], button:not([disabled]), input, select, [role="button"], [tabindex]:not([tabindex="-1"])'))
                   .filter(el => {
                     const r = el.getBoundingClientRect();
                     return r.width > 0 && r.height > 0 && window.getComputedStyle(el).visibility !== 'hidden';

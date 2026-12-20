@@ -25,20 +25,33 @@ export function EpisodeSelector({
 }: EpisodeSelectorProps) {
   return (
     <div className="space-y-4">
-      {/* Season Picker Tabs / Dropdown */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 className="text-lg font-bold text-white">Episodes</h3>
-        <select
-          value={currentSeason}
-          onChange={(e) => onSelectSeason(Number(e.target.value))}
-          className="bg-zinc-800 text-white text-sm rounded-lg px-3 py-1.5 border border-white/10 focus:outline-none focus:border-brand-red cursor-pointer"
-        >
-          {Array.from({ length: totalSeasons }, (_, i) => i + 1).map((s) => (
-            <option key={s} value={s}>
-              Season {s}
-            </option>
-          ))}
-        </select>
+      {/* Season Picker Tabs */}
+      <div className="space-y-2.5 border-b border-white/10 pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-lg font-bold text-white">Episodes</h3>
+          <span className="text-xs text-zinc-400">
+            Season {currentSeason} of {totalSeasons}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {Array.from({ length: totalSeasons }, (_, i) => i + 1).map((s) => {
+            const active = s === currentSeason;
+            return (
+              <button
+                key={s}
+                type="button"
+                onClick={() => onSelectSeason(s)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border focus:outline-none focus:ring-2 focus:ring-brand-red ${
+                  active
+                    ? 'bg-brand-red border-brand-red text-white shadow-sm shadow-brand-red/30'
+                    : 'bg-zinc-900 border-white/10 text-zinc-300 hover:bg-zinc-800 hover:text-white'
+                }`}
+              >
+                S{s}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Episode Cards Grid / List */}
@@ -48,10 +61,11 @@ export function EpisodeSelector({
           const thumbnail = getTmdbImageUrl(ep.still_path, 'w500');
 
           return (
-            <div
+            <button
               key={ep.id}
+              type="button"
               onClick={() => onSelectEpisode(ep)}
-              className={`group flex items-start gap-4 p-3 rounded-xl cursor-pointer transition border ${
+              className={`w-full text-left group flex items-start gap-4 p-3 rounded-xl cursor-pointer transition border focus:outline-none focus:ring-2 focus:ring-brand-red ${
                 isSelected
                   ? 'bg-brand-red/15 border-brand-red text-white'
                   : 'bg-zinc-900/60 border-white/5 hover:bg-zinc-800/80 hover:border-white/20 text-zinc-300'
@@ -82,7 +96,7 @@ export function EpisodeSelector({
                   {ep.runtime ? `${ep.runtime} min` : '45 min'}
                 </div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

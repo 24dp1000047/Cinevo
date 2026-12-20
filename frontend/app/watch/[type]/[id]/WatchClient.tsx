@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter, useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { AlertCircle, ArrowLeft, Loader2, Maximize2, Minimize2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Maximize, Maximize2, Minimize, Minimize2, RefreshCw, ShieldCheck } from 'lucide-react';
 import { usePlayback, useMovieDetails, useTVDetails, useTVSeason, useHistory } from '../../../../hooks/useMedia';
 import { VideoPlayer } from '../../../../components/player/VideoPlayer';
 import { EpisodeSelector } from '../../../../components/player/EpisodeSelector';
@@ -92,6 +92,8 @@ export default function WatchClient({
   const [failoverNotice, setFailoverNotice] = useState<string | null>(null);
   const [autoSwitchCount, setAutoSwitchCount] = useState<number>(0);
   const [isTheaterMode, setIsTheaterMode] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const playerContainerRef = useRef<HTMLDivElement>(null);
 
   const selectServer = useCallback((serverId: string, isAuto = false) => {
     setIsIframeLoading(true);
@@ -154,13 +156,35 @@ export default function WatchClient({
     return () => clearTimeout(failoverTimer);
   }, [autoFailover, hasIframeLoaded, playback, activeServerId, autoSwitchCount, selectServer]);
 
-  // Keyboard shortcuts: T for Theater Mode, N for Next Server
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (playerContainerRef.current?.requestFullscreen) {
+        await playerContainerRef.current.requestFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen rejections on restricted browsers
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  // Keyboard shortcuts: T for Theater Mode, F for Fullscreen, N for Next Server
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key.toLowerCase() === 't') {
         setIsTheaterMode((prev) => !prev);
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
       } else if (e.key.toLowerCase() === 'n' && playback?.servers?.length) {
         const currentIndex = playback.servers.findIndex((s) => s.id === activeServerId);
         const nextServer = playback.servers[(currentIndex + 1) % playback.servers.length];
@@ -169,7 +193,7 @@ export default function WatchClient({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [playback, activeServerId, selectServer]);
+  }, [playback, activeServerId, selectServer, toggleFullscreen]);
 
   useEffect(() => {
     if (playback?.servers && playback.servers.length > 0) {
@@ -194,10 +218,20 @@ export default function WatchClient({
     (e) => e.episode_number === episodeNumber
   );
 
+  const hasPrevEpisode =
+    mediaType === 'tv' &&
+    episodeNumber > 1;
+
   const hasNextEpisode =
     mediaType === 'tv' &&
     seasonDetails !== undefined &&
     seasonDetails.episodes.some((e) => e.episode_number === episodeNumber + 1);
+
+  const handlePrevEpisode = () => {
+    if (hasPrevEpisode) {
+      router.push(`/watch/tv/${id}?season=${seasonNumber}&episode=${episodeNumber - 1}`);
+    }
+  };
 
   const handleNextEpisode = () => {
     if (hasNextEpisode) {
@@ -235,7 +269,10 @@ export default function WatchClient({
           <div className="w-full md:rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-black relative">
             {/* Embed Player vs Native HLS Player */}
             {activeServer && activeServer.type === 'embed' ? (
-              <div className="relative w-full aspect-video max-h-[85vh] bg-black">
+              <div
+                ref={playerContainerRef}
+                className={`relative w-full bg-black ${isFullscreen ? 'h-screen w-screen' : 'aspect-video max-h-[85vh]'}`}
+              >
                 {/* Header Back & Info Bar */}
                 <div className="absolute top-0 left-0 right-0 p-3.5 bg-gradient-to-b from-black/80 to-transparent flex items-center justify-between z-20 pointer-events-none">
                   <div className="flex items-center gap-3 pointer-events-auto">
@@ -251,9 +288,19 @@ export default function WatchClient({
                     </span>
                   </div>
 
-                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-black/60 border border-white/10 text-zinc-300 backdrop-blur-md">
-                    {activeServer.name}
-                  </span>
+                  <div className="flex items-center gap-2 pointer-events-auto">
+                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-black/60 border border-white/10 text-zinc-300 backdrop-blur-md">
+                      {activeServer.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={toggleFullscreen}
+                      title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
+                      className="p-1.5 rounded-full bg-black/70 hover:bg-brand-red text-white border border-white/15 backdrop-blur-md transition cursor-pointer"
+                    >
+                      {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
 
                 {isIframeLoading && (
@@ -302,7 +349,48 @@ export default function WatchClient({
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {mediaType === 'tv' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handlePrevEpisode}
+                      disabled={!hasPrevEpisode}
+                      title="Previous Episode"
+                      className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer bg-zinc-800/80 text-zinc-200 border-white/10 hover:text-white hover:border-white/30 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>Prev Ep</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextEpisode}
+                      disabled={!hasNextEpisode}
+                      title="Next Episode"
+                      className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer bg-zinc-800/80 text-zinc-200 border-white/10 hover:text-white hover:border-white/30 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <span>Next Ep</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+
+                {activeServer?.type === 'embed' && (
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
+                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer ${
+                      isFullscreen
+                        ? 'bg-brand-red text-white border-brand-red'
+                        : 'bg-zinc-800/80 text-zinc-200 border-white/10 hover:text-white hover:border-white/30'
+                    }`}
+                  >
+                    {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+                    <span>{isFullscreen ? 'Exit Full' : 'Fullscreen'}</span>
+                  </button>
+                )}
+
                 <button
                   onClick={() => setAutoFailover((prev) => !prev)}
                   title="Automatically switch servers if current one times out"
