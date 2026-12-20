@@ -129,6 +129,7 @@ export const DISCOVER_PRESETS: MoodPreset[] = [
 ];
 
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY || 'a9747fa4c63043ac63a74fbb0c0000ae';
+const DEFAULT_PAGES_PROXY_URL = 'https://cinevo-1rf.pages.dev/tmdb';
 const DIRECT_TMDB_URL = 'https://api.themoviedb.org/3';
 
 function parseProxyList(single?: string, list?: string): string[] {
@@ -156,6 +157,9 @@ const TMDB_BASE_URLS: string[] = (() => {
     process.env.NEXT_PUBLIC_TMDB_PROXY_URL,
     process.env.NEXT_PUBLIC_TMDB_PROXY_URLS
   );
+  if (!configured.includes(DEFAULT_PAGES_PROXY_URL)) {
+    configured.push(DEFAULT_PAGES_PROXY_URL);
+  }
   if (!configured.includes(DIRECT_TMDB_URL)) {
     configured.push(DIRECT_TMDB_URL);
   }
@@ -785,11 +789,51 @@ export const api = {
 
   // Search (with franchise collection expansion in chronological order + relevance for non-franchise queries)
   search: async (query: string, page = 1): Promise<(Movie | TVShow)[]> => {
+    const normalizedQuery = query.trim().toLowerCase();
+    if (!normalizedQuery) return [];
+
+    const searchFallbackCatalog = (): (Movie | TVShow)[] => {
+      if (page > 1) return [];
+      const movieHits: Movie[] = FALLBACK_MOVIES.filter(
+        (m) =>
+          (m.title || '').toLowerCase().includes(normalizedQuery) ||
+          (m.overview || '').toLowerCase().includes(normalizedQuery)
+      ).map((m) => ({ ...m, media_type: 'movie' as const }));
+      const tvHits: TVShow[] = FALLBACK_TV.filter(
+        (t) =>
+          (t.name || '').toLowerCase().includes(normalizedQuery) ||
+          (t.overview || '').toLowerCase().includes(normalizedQuery)
+      ).map((t) => ({ ...t, media_type: 'tv' as const }));
+      return [...movieHits, ...tvHits];
+    };
+
     try {
-      const res = await tmdbClient.get('/search/multi', { params: { query, page } });
-      const rawResults: (Movie | TVShow)[] = (res.data.results || []).filter(
-        (item: any) => item.media_type === 'movie' || item.media_type === 'tv'
-      );
+      let rawResults: (Movie | TVShow)[] = [];
+
+      try {
+        const res = await tmdbClient.get('/search/multi', { params: { query: query.trim(), page } });
+        rawResults = (res.data.results || []).filter(
+          (item: any) => item.media_type === 'movie' || item.media_type === 'tv'
+        );
+      } catch {
+        // Secondary fallback: query movie and tv endpoints separately
+        const [movieRes, tvRes] = await Promise.allSettled([
+          tmdbClient.get('/search/movie', { params: { query: query.trim(), page } }),
+          tmdbClient.get('/search/tv', { params: { query: query.trim(), page } }),
+        ]);
+        const movies: Movie[] =
+          movieRes.status === 'fulfilled'
+            ? (movieRes.value.data.results || []).map((m: any) => ({ ...m, media_type: 'movie' as const }))
+            : [];
+        const shows: TVShow[] =
+          tvRes.status === 'fulfilled'
+            ? (tvRes.value.data.results || []).map((t: any) => ({ ...t, media_type: 'tv' as const }))
+            : [];
+        rawResults = [...movies, ...shows];
+        if (rawResults.length === 0 && movieRes.status === 'rejected' && tvRes.status === 'rejected') {
+          return searchFallbackCatalog();
+        }
+      }
 
       const getDateKey = (item: Movie | TVShow) =>
         (item as Movie).release_date || (item as TVShow).first_air_date || '9999-12-31';
@@ -797,7 +841,6 @@ export const api = {
       // On page 1, if the top match is a movie (or top 2 has a movie matching query),
       // expand its TMDB collection so every part of the franchise appears in chronological order.
       if (page === 1 && rawResults.length > 0) {
-        const normalizedQuery = query.trim().toLowerCase();
         const candidateMovie =
           rawResults[0]?.media_type === 'movie'
             ? rawResults[0]
@@ -843,7 +886,7 @@ export const api = {
 
       return rawResults;
     } catch {
-      return [];
+      return searchFallbackCatalog();
     }
   },
 

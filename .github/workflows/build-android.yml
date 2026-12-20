@@ -26,6 +26,11 @@ jobs:
           node-version: '20'
 
       - name: Build Next.js Static Webapp
+        env:
+          NEXT_PUBLIC_TMDB_PROXY_URL: ${{ secrets.NEXT_PUBLIC_TMDB_PROXY_URL }}
+          NEXT_PUBLIC_TMDB_PROXY_URLS: ${{ secrets.NEXT_PUBLIC_TMDB_PROXY_URLS }}
+          NEXT_PUBLIC_TMDB_IMAGE_PROXY_URL: ${{ secrets.NEXT_PUBLIC_TMDB_IMAGE_PROXY_URL }}
+          NEXT_PUBLIC_TMDB_IMAGE_PROXY_URLS: ${{ secrets.NEXT_PUBLIC_TMDB_IMAGE_PROXY_URLS }}
         run: |
           npm --prefix frontend ci
           npm --prefix frontend run build

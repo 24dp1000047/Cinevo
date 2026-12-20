@@ -25,6 +25,7 @@ export function formatScore(score?: number): string {
 
 const FALLBACK_POSTER_URL =
   'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=1000&auto=format&fit=crop';
+const DEFAULT_PAGES_IMAGE_PROXY_URL = 'https://cinevo-1rf.pages.dev/img';
 const DIRECT_TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p';
 
 const TMDB_IMAGE_BASES: string[] = (() => {
@@ -45,6 +46,9 @@ const TMDB_IMAGE_BASES: string[] = (() => {
       seen.add(clean);
       bases.push(clean);
     }
+  }
+  if (!seen.has(DEFAULT_PAGES_IMAGE_PROXY_URL)) {
+    bases.push(DEFAULT_PAGES_IMAGE_PROXY_URL);
   }
   if (!seen.has(DIRECT_TMDB_IMAGE_BASE)) {
     bases.push(DIRECT_TMDB_IMAGE_BASE);

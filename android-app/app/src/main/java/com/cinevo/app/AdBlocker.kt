@@ -8,6 +8,7 @@ object AdBlocker {
     // Domains never to block (Cinevo UI, metadata, images, direct video formats)
     private val ALLOW_HOSTS = setOf(
         "cinevo.local",
+        "cinevo-1rf.pages.dev",
         "api.themoviedb.org",
         "image.tmdb.org",
         "github.com",
