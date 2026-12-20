@@ -49,6 +49,15 @@ export function ServerSelector({
               }`}
             >
               <span>{server.name}</span>
+              {server.quality && (
+                <span
+                  className={`text-[10px] font-bold tracking-wide ${
+                    isActive ? 'text-zinc-900/80' : 'text-zinc-400'
+                  }`}
+                >
+                  {server.quality}
+                </span>
+              )}
               {isActive && <Check className="w-3.5 h-3.5 text-zinc-950 stroke-[2.5]" />}
             </button>
           );

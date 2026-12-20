@@ -303,6 +303,21 @@ export const getEmbedUrl = (
         ? `https://vidsrcme.ru/embed/tv/${tmdbId}/${season}/${episode}`
         : `https://vidsrcme.ru/embed/movie/${tmdbId}`;
 
+    case 'vidqueen':
+      return isTV
+        ? `https://vidqueen.st/embed/tv/${tmdbId}/${season}/${episode}?autoplay=true`
+        : `https://vidqueen.st/embed/movie/${tmdbId}?autoplay=true`;
+
+    case 'vidmario':
+      return isTV
+        ? `https://player.vidmario.net/embed/tv/${tmdbId}/${season}/${episode}?autoplay=true`
+        : `https://player.vidmario.net/embed/movie/${tmdbId}?autoplay=true`;
+
+    case 'vidora':
+      return isTV
+        ? `https://vidora.ac/tv/${tmdbId}/${season}/${episode}`
+        : `https://vidora.ac/movie/${tmdbId}`;
+
     case '1embed':
       return isTV
         ? `https://1embed.net/embed/tv/${tmdbId}/${season}/${episode}`
@@ -318,11 +333,15 @@ export const getEmbedUrl = (
 const SERVER_DEFINITIONS: Array<{
   id: string;
   name: string;
+  quality?: string;
   features: string;
   icon: StreamServer['icon'];
 }> = [
-  { id: 'cinezo', name: 'Cinezo (No Ads)', features: 'Ad-free high-speed stream', icon: 'sparkles' },
-  { id: 'cinesrc', name: 'CineSrc (No Ads)', features: 'Ad-free multi-server stream', icon: 'flame' },
+  { id: 'cinezo', name: 'Cinezo (No Ads)', quality: '4K UHD', features: 'Ad-free high-speed stream', icon: 'sparkles' },
+  { id: 'cinesrc', name: 'CineSrc (No Ads)', quality: '4K UHD', features: 'Ad-free multi-server stream', icon: 'flame' },
+  { id: 'vidqueen', name: 'VidQueen', quality: '4K UHD', features: '4K Ultra HD multi-server player', icon: 'sparkles' },
+  { id: 'vidmario', name: 'VidMario', quality: '4K UHD', features: '4K Ultra HD adaptive player', icon: 'sparkles' },
+  { id: 'vidora', name: 'Vidora', quality: '4K UHD', features: 'Fast 4K & HD mirror player', icon: 'monitor' },
   { id: 'peestream', name: 'PeeStream (No Ads)', features: 'Clean ad-free player', icon: 'zap' },
   { id: 'flaxmovies', name: 'FlaxMovies (No Ads)', features: 'Ad-free HD playback with subtitles', icon: 'play' },
   { id: 'moviesapi', name: 'MoviesAPI (No Ads)', features: 'Ad-free multi-quality HLS', icon: 'server' },
@@ -364,6 +383,7 @@ export const generateServers = (
   return SERVER_DEFINITIONS.map((srv) => ({
     id: srv.id,
     name: srv.name,
+    quality: srv.quality,
     features: srv.features,
     type: 'embed' as const,
     icon: srv.icon,
@@ -845,23 +865,67 @@ export const api = {
     }
   },
 
-  // Trailers & Videos
+  // Trailers & Videos (with fallback YouTube trailer keys when TMDB is unreachable)
   getMovieVideos: async (id: number): Promise<VideoResult[]> => {
     try {
       const res = await tmdbClient.get(`/movie/${id}/videos`);
-      return res.data.results || [];
+      const list = res.data.results || [];
+      if (list.length > 0) return list;
     } catch {
-      return [];
+      // Fall through to fallback trailer map
     }
+    const fallbackKeys: Record<number, { key: string; name: string }> = {
+      1003596: { key: 'TcMBFSGVi1c', name: 'Marvel Studios Trailer' },
+      83533: { key: 'nb_fFj_0rq8', name: 'Avatar: Fire and Ash Trailer' },
+      950387: { key: 'wJO_vIDZn-I', name: 'A Minecraft Movie Official Trailer' },
+      533535: { key: '73_1biulkYk', name: 'Deadpool & Wolverine Official Trailer' },
+      157336: { key: 'zSWdZVtXT7E', name: 'Interstellar Official Trailer' },
+    };
+    const fb = fallbackKeys[id];
+    return fb
+      ? [
+          {
+            id: `fb-${id}`,
+            key: fb.key,
+            name: fb.name,
+            site: 'YouTube',
+            size: 1080,
+            type: 'Trailer',
+            official: true,
+            published_at: '2025-01-01',
+          },
+        ]
+      : [];
   },
 
   getTVVideos: async (id: number): Promise<VideoResult[]> => {
     try {
       const res = await tmdbClient.get(`/tv/${id}/videos`);
-      return res.data.results || [];
+      const list = res.data.results || [];
+      if (list.length > 0) return list;
     } catch {
-      return [];
+      // Fall through to fallback trailer map
     }
+    const fallbackKeys: Record<number, { key: string; name: string }> = {
+      100088: { key: 'uLtkt8BonwM', name: 'The Last of Us Official Trailer' },
+      1399: { key: 'KPLWWIOCOOQ', name: 'Game of Thrones Official Trailer' },
+      1396: { key: 'HhesaQXLuRY', name: 'Breaking Bad Official Trailer' },
+    };
+    const fb = fallbackKeys[id];
+    return fb
+      ? [
+          {
+            id: `fb-tv-${id}`,
+            key: fb.key,
+            name: fb.name,
+            site: 'YouTube',
+            size: 1080,
+            type: 'Trailer',
+            official: true,
+            published_at: '2025-01-01',
+          },
+        ]
+      : [];
   },
 
   // Playback Stream Generation (Client-Side)
