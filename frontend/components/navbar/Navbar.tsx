@@ -12,12 +12,15 @@ import {
   Bookmark,
   Clock,
   Download,
+  Sparkles,
   Settings,
   Film,
   Menu,
   X,
 } from 'lucide-react';
 import { SearchOverlay } from '../search/SearchOverlay';
+import { WhatsNewModal } from './WhatsNewModal';
+import { LATEST_UPDATE_ID } from '../../lib/changelog';
 import { useWatchlist } from '../../hooks/useMedia';
 
 export function Navbar() {
@@ -25,7 +28,25 @@ export function Navbar() {
   const { data: watchlist = [] } = useWatchlist();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
+  const [hasUnreadUpdate, setHasUnreadUpdate] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const lastSeen = localStorage.getItem('cinevo_last_seen_update');
+      setHasUnreadUpdate(lastSeen !== LATEST_UPDATE_ID);
+    }
+  }, []);
+
+  const openWhatsNew = () => {
+    setIsWhatsNewOpen(true);
+    setHasUnreadUpdate(false);
+    setIsMobileMenuOpen(false);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('cinevo_last_seen_update', LATEST_UPDATE_ID);
+    }
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -173,28 +194,53 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Bottom Preferences / Settings */}
-        <Link
-          href="/profile"
-          aria-label="Preferences"
-          className="relative w-full flex items-center justify-center group"
-        >
-          {pathname.startsWith('/profile') && (
-            <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-7 rounded-r-full bg-amber-400" />
-          )}
-          <span
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 ${
-              pathname.startsWith('/profile')
-                ? 'bg-[#222228] text-white shadow-md'
-                : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/5'
-            }`}
+        {/* Bottom Actions: What's New & Preferences */}
+        <div className="flex flex-col items-center gap-2 w-full">
+          <button
+            type="button"
+            onClick={openWhatsNew}
+            aria-label="What's New"
+            className="relative w-full flex items-center justify-center group cursor-pointer"
           >
-            <Settings className="w-5 h-5 stroke-[1.8]" />
-          </span>
-          <span className="pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl bg-zinc-900/95 text-white text-xs font-semibold border border-white/10 shadow-xl whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 z-50">
-            Preferences
-          </span>
-        </Link>
+            <span
+              className={`relative w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 ${
+                isWhatsNewOpen
+                  ? 'bg-[#222228] text-amber-400 shadow-md'
+                  : 'text-zinc-500 hover:text-amber-300 hover:bg-white/5'
+              }`}
+            >
+              <Sparkles className="w-5 h-5 stroke-[1.8]" />
+              {hasUnreadUpdate && (
+                <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-brand-red ring-2 ring-[#0b0b0e] animate-pulse" />
+              )}
+            </span>
+            <span className="pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl bg-zinc-900/95 text-white text-xs font-semibold border border-white/10 shadow-xl whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 z-50">
+              What&apos;s New
+            </span>
+          </button>
+
+          <Link
+            href="/profile"
+            aria-label="Preferences"
+            className="relative w-full flex items-center justify-center group"
+          >
+            {pathname.startsWith('/profile') && (
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-7 rounded-r-full bg-amber-400" />
+            )}
+            <span
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 ${
+                pathname.startsWith('/profile')
+                  ? 'bg-[#222228] text-white shadow-md'
+                  : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/5'
+              }`}
+            >
+              <Settings className="w-5 h-5 stroke-[1.8]" />
+            </span>
+            <span className="pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-xl bg-zinc-900/95 text-white text-xs font-semibold border border-white/10 shadow-xl whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 z-50">
+              Preferences
+            </span>
+          </Link>
+        </div>
       </aside>
 
       {/* Mobile Top Header */}
@@ -250,10 +296,24 @@ export function Navbar() {
                 )}
               </Link>
             ))}
+            <button
+              type="button"
+              onClick={openWhatsNew}
+              className="flex items-center justify-between py-2 px-3 rounded-lg text-sm font-medium text-amber-300 hover:bg-white/5 border-t border-white/5 pt-3 cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4" /> What&apos;s New
+              </span>
+              {hasUnreadUpdate && (
+                <span className="px-2 py-0.5 text-[10px] rounded-full bg-brand-red text-white font-bold">
+                  New
+                </span>
+              )}
+            </button>
             <Link
               href="/profile"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center gap-2 py-2 px-3 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/5 border-t border-white/5 pt-3"
+              className="flex items-center gap-2 py-2 px-3 rounded-lg text-sm font-medium text-zinc-300 hover:bg-white/5"
             >
               <Settings className="w-4 h-4" /> Preferences
             </Link>
@@ -263,6 +323,9 @@ export function Navbar() {
 
       {/* Global Search Overlay */}
       <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+
+      {/* What's New Changelog Modal */}
+      <WhatsNewModal isOpen={isWhatsNewOpen} onClose={() => setIsWhatsNewOpen(false)} />
     </>
   );
 }
