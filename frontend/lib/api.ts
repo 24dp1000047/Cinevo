@@ -195,9 +195,15 @@ tmdbClient.interceptors.response.use(
     }
 
     const status: number | undefined = error?.response?.status;
-    // Retry on network blocks/timeouts (no status), ISP block pages (403), rate limits (429), or upstream 5xx
+    const contentType: string = String(error?.response?.headers?.['content-type'] || '');
+    const isHtmlErrorPage = status === 404 && contentType.includes('text/html');
+    // Retry on network blocks/timeouts (no status), ISP block pages (403), missing proxy route (404 HTML), rate limits (429), or upstream 5xx
     const shouldFailover =
-      status === undefined || status === 403 || status === 429 || status >= 500;
+      status === undefined ||
+      status === 403 ||
+      isHtmlErrorPage ||
+      status === 429 ||
+      status >= 500;
     if (!shouldFailover) {
       return Promise.reject(error);
     }
@@ -808,18 +814,21 @@ export const api = {
     };
 
     try {
+      const apiQuery = query.trim();
       let rawResults: (Movie | TVShow)[] = [];
 
       try {
-        const res = await tmdbClient.get('/search/multi', { params: { query: query.trim(), page } });
+        const res = await tmdbClient.get('/search/multi', {
+          params: { query: apiQuery, page, include_adult: false },
+        });
         rawResults = (res.data.results || []).filter(
           (item: any) => item.media_type === 'movie' || item.media_type === 'tv'
         );
       } catch {
         // Secondary fallback: query movie and tv endpoints separately
         const [movieRes, tvRes] = await Promise.allSettled([
-          tmdbClient.get('/search/movie', { params: { query: query.trim(), page } }),
-          tmdbClient.get('/search/tv', { params: { query: query.trim(), page } }),
+          tmdbClient.get('/search/movie', { params: { query: apiQuery, page, include_adult: false } }),
+          tmdbClient.get('/search/tv', { params: { query: apiQuery, page, include_adult: false } }),
         ]);
         const movies: Movie[] =
           movieRes.status === 'fulfilled'
@@ -833,6 +842,44 @@ export const api = {
         if (rawResults.length === 0 && movieRes.status === 'rejected' && tvRes.status === 'rejected') {
           return searchFallbackCatalog();
         }
+      }
+
+      if (rawResults.length === 0 && page === 1) {
+        // Typo/fuzzy fallback for queries like "panchat" -> "panch" (matches "Panchayat")
+        const fuzzyCandidates: string[] = [];
+        if (apiQuery.length >= 6) {
+          fuzzyCandidates.push(apiQuery.slice(0, apiQuery.length - 2));
+        }
+        if (apiQuery.length >= 5) {
+          fuzzyCandidates.push(apiQuery.slice(0, Math.max(4, Math.floor(apiQuery.length * 0.65))));
+        }
+        if (apiQuery.length >= 4 && !apiQuery.includes(' ')) {
+          fuzzyCandidates.push(apiQuery.slice(0, 4));
+        }
+        const uniqueFuzzy = Array.from(new Set(fuzzyCandidates)).filter(
+          (c) => c.length >= 3 && c.toLowerCase() !== normalizedQuery
+        );
+
+        for (const candidate of uniqueFuzzy) {
+          try {
+            const fuzzyRes = await tmdbClient.get('/search/multi', {
+              params: { query: candidate, page: 1, include_adult: false },
+            });
+            const hits: (Movie | TVShow)[] = (fuzzyRes.data.results || []).filter(
+              (item: any) => item.media_type === 'movie' || item.media_type === 'tv'
+            );
+            if (hits.length > 0) {
+              rawResults = hits;
+              break;
+            }
+          } catch {
+            // Continue to next candidate
+          }
+        }
+      }
+
+      if (rawResults.length === 0 && page === 1) {
+        return searchFallbackCatalog();
       }
 
       const getDateKey = (item: Movie | TVShow) =>

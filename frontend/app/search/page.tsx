@@ -60,7 +60,10 @@ function SearchPageContent() {
               setShowDropdown(true);
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Escape' || e.key === 'Enter') {
+              if (e.key === 'Escape') {
+                setShowDropdown(false);
+              } else if (e.key === 'Enter') {
+                setDebouncedQuery(query);
                 setShowDropdown(false);
               }
             }}
