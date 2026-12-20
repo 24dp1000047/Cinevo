@@ -4,10 +4,11 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter, useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Maximize, Maximize2, Minimize, Minimize2, RefreshCw, ShieldCheck } from 'lucide-react';
-import { usePlayback, useMovieDetails, useTVDetails, useTVSeason, useHistory } from '../../../../hooks/useMedia';
+import { usePlayback, useMovieDetails, useTVDetails, useTVSeason, useHistory, useSimilarMovies, useSimilarTV } from '../../../../hooks/useMedia';
 import { VideoPlayer } from '../../../../components/player/VideoPlayer';
 import { EpisodeSelector } from '../../../../components/player/EpisodeSelector';
 import { ServerSelector } from '../../../../components/player/ServerSelector';
+import { MovieRow } from '../../../../components/movie-row/MovieRow';
 import { StreamServer } from '../../../../types';
 
 export default function WatchClient({
@@ -68,6 +69,10 @@ export default function WatchClient({
   const { data: movie } = useMovieDetails(mediaType === 'movie' ? id : 0);
   const { data: tv } = useTVDetails(mediaType === 'tv' ? id : 0);
   const { data: seasonDetails } = useTVSeason(mediaType === 'tv' ? id : 0, seasonNumber);
+  const { data: similarMovies = [], isLoading: isSimilarMoviesLoading } = useSimilarMovies(mediaType === 'movie' ? id : 0);
+  const { data: similarTV = [], isLoading: isSimilarTVLoading } = useSimilarTV(mediaType === 'tv' ? id : 0);
+  const similarItems = mediaType === 'movie' ? similarMovies : similarTV;
+  const isSimilarLoading = mediaType === 'movie' ? isSimilarMoviesLoading : isSimilarTVLoading;
 
   // Playback stream query
   const {
@@ -525,6 +530,18 @@ export default function WatchClient({
           )}
         </div>
       </div>
+
+      {/* Similar Titles Suggestions Below Player */}
+      {(isSimilarLoading || similarItems.length > 0) && (
+        <div className={`w-full max-w-7xl mx-auto pb-8 transition-opacity duration-300 ${isTheaterMode ? 'opacity-35 hover:opacity-100' : ''}`}>
+          <MovieRow
+            title={mediaType === 'movie' ? 'More Like This' : 'Similar Series'}
+            items={similarItems}
+            isLoading={isSimilarLoading}
+            mediaType={mediaType}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -70,6 +70,14 @@ export function useSimilarMovies(id: number) {
   });
 }
 
+export function useSimilarTV(id: number) {
+  return useQuery({
+    queryKey: ['tv', id, 'similar'],
+    queryFn: () => api.getSimilarTV(id),
+    enabled: Boolean(id),
+  });
+}
+
 export function usePopularTV(page = 1) {
   return useQuery({
     queryKey: ['tv', 'popular', page],

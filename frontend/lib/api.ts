@@ -693,6 +693,14 @@ export const api = {
       return [];
     }
   },
+  getSimilarTV: async (id: number): Promise<TVShow[]> => {
+    try {
+      const res = await tmdbClient.get(`/tv/${id}/similar`);
+      return res.data.results || [];
+    } catch {
+      return [];
+    }
+  },
   getMoviesByGenre: async (genreId: number, page = 1): Promise<Movie[]> => {
     try {
       const res = await tmdbClient.get('/discover/movie', {
