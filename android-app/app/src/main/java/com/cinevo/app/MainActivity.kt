@@ -169,12 +169,14 @@ class MainActivity : AppCompatActivity() {
     private fun createWebView(): WebView {
         return WebView(this).apply {
             setBackgroundColor(Color.parseColor("#09090b"))
+            setLayerType(View.LAYER_TYPE_HARDWARE, null)
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
             isFocusable = true
             isFocusableInTouchMode = true
+            overScrollMode = View.OVER_SCROLL_NEVER
 
             settings.apply {
                 javaScriptEnabled = true
@@ -188,6 +190,12 @@ class MainActivity : AppCompatActivity() {
                 mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                 setSupportMultipleWindows(false)
                 javaScriptCanOpenWindowsAutomatically = false
+                setGeolocationEnabled(false)
+                setSupportZoom(false)
+                builtInZoomControls = false
+                displayZoomControls = false
+                @Suppress("DEPRECATION")
+                setRenderPriority(WebSettings.RenderPriority.HIGH)
 
                 if (BuildConfig.IS_TV) {
                     userAgentString =
@@ -207,6 +215,10 @@ class MainActivity : AppCompatActivity() {
                     if (uri.host.equals(LOCAL_HOST, ignoreCase = true)) {
                         return resolveLocalAsset(uri.path)
                     }
+                    // Block ad networks, popunders, trackers, and redirectors at the network layer
+                    if (AdBlocker.shouldBlock(uri)) {
+                        return AdBlocker.emptyResponse()
+                    }
                     return super.shouldInterceptRequest(view, request)
                 }
 
@@ -219,6 +231,7 @@ class MainActivity : AppCompatActivity() {
                     super.onPageFinished(view, url)
                     loadingOverlay.visibility = View.GONE
                     errorOverlay.visibility = View.GONE
+                    injectPerformanceAndAdShield(view)
                     if (BuildConfig.IS_TV) {
                         injectTvRemoteSupport(view)
                     }
@@ -268,16 +281,34 @@ class MainActivity : AppCompatActivity() {
                     request: WebResourceRequest?
                 ): Boolean {
                     val uri = request?.url ?: return false
-                    val scheme = uri.scheme?.lowercase() ?: return false
-                    if (scheme == "http" || scheme == "https") {
+                    val host = uri.host?.lowercase() ?: ""
+                    val scheme = uri.scheme?.lowercase() ?: return true
+
+                    // Always allow internal Cinevo app navigation
+                    if (host == LOCAL_HOST) {
                         return false
                     }
-                    return try {
-                        startActivity(Intent(Intent.ACTION_VIEW, uri))
-                        true
-                    } catch (_: Exception) {
-                        true
+
+                    // Block known ad/popunder URLs completely
+                    if (AdBlocker.shouldBlock(uri)) {
+                        return true
                     }
+
+                    // Prevent third-party embed iframes from hijacking top-level screen with ad redirects
+                    if (request.isForMainFrame) {
+                        if (host == "github.com" && uri.path?.startsWith("/24dp1000047/Cinevo") == true) {
+                            return try {
+                                startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                true
+                            } catch (_: Exception) {
+                                true
+                            }
+                        }
+                        return true
+                    }
+
+                    // Non-HTTP intents blocked from ad redirects
+                    return scheme != "http" && scheme != "https"
                 }
             }
 
@@ -386,6 +417,47 @@ class MainActivity : AppCompatActivity() {
             addView(errorMessage)
             addView(retryButton)
         }
+    }
+
+    private fun injectPerformanceAndAdShield(view: WebView?) {
+        val js = """
+            (function() {
+              if (window.__cinevoShieldInjected) return;
+              window.__cinevoShieldInjected = true;
+
+              // Block window.open popups completely
+              try {
+                Object.defineProperty(window, 'open', {
+                  value: function() { return null; },
+                  writable: false,
+                  configurable: false
+                });
+              } catch (_) {
+                window.open = function() { return null; };
+              }
+
+              // GPU-smooth styling: remove expensive blur lag & tap flashes on mobile/TV WebView
+              const style = document.createElement('style');
+              style.innerHTML = `
+                * {
+                  -webkit-tap-highlight-color: transparent !important;
+                }
+                .backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl {
+                  -webkit-backdrop-filter: none !important;
+                  backdrop-filter: none !important;
+                }
+                .overflow-x-auto {
+                  -webkit-overflow-scrolling: touch;
+                  will-change: scroll-position;
+                }
+                .adsbygoogle, [id^="google_ads_"], [class*="popunder"], [id*="adsterra"] {
+                  display: none !important;
+                }
+              `;
+              document.head.appendChild(style);
+            })();
+        """.trimIndent()
+        view?.evaluateJavascript(js, null)
     }
 
     private fun injectTvRemoteSupport(view: WebView?) {
