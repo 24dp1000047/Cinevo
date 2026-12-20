@@ -1,0 +1,10 @@
+{
+  "name": "Cinevo — Streaming",
+  "short_name": "Cinevo",
+  "description": "Watch movies and TV series instantly on mobile, desktop, and Android TV.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#e50914",
+  "orientation": "any"
+}

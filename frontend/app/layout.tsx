@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description: 'Watch movies and television series instantly with zero friction. Powered by TMDB and authorized streaming sources.',
   keywords: ['streaming', 'movies', 'tv shows', 'cinema', 'hls player', 'cinevo'],
   authors: [{ name: 'Cinevo Team' }],
+  manifest: '/manifest.json',
   openGraph: {
     title: 'Cinevo — Instant Cinematic Streaming',
     description: 'Stream trending movies, explore popular series, and enjoy cinematic entertainment without an account.',

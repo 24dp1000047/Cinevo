@@ -11,6 +11,7 @@ import {
   Compass,
   Bookmark,
   Clock,
+  Download,
   Settings,
   Film,
   Menu,
@@ -59,6 +60,7 @@ export function Navbar() {
       match: (p: string) => p.startsWith('/my-list'),
     },
     { name: 'History', href: '/history', icon: Clock, match: (p: string) => p.startsWith('/history') },
+    { name: 'Download App', href: '/download', icon: Download, match: (p: string) => p.startsWith('/download') },
   ];
 
   return (

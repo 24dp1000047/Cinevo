@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Dark cinematic background -->
+    <path
+        android:fillColor="#0B0B0E"
+        android:pathData="M0,0h320v180h-320z" />
+    <!-- Subtle outer red glow circle -->
+    <path
+        android:fillColor="#26E50914"
+        android:pathData="M160,34 A56,56 0 1,0 160,146 A56,56 0 1,0 160,34 Z" />
+    <!-- Main red badge circle -->
+    <path
+        android:fillColor="#E50914"
+        android:pathData="M160,48 A42,42 0 1,0 160,132 A42,42 0 1,0 160,48 Z" />
+    <!-- Centered white play triangle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M148,68 L182,90 L148,112 Z" />
+</vector>
