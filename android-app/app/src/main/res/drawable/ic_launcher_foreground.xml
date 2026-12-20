@@ -4,7 +4,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Crimson rounded badge -->
     <path
         android:fillColor="#E50914"
-        android:pathData="M34,26 L78,54 L34,82 Z" />
+        android:pathData="M30,24 h48 a6,6 0 0 1 6,6 v48 a6,6 0 0 1 -6,6 h-48 a6,6 0 0 1 -6,-6 v-48 a6,6 0 0 1 6,-6 z" />
+    <!-- Subtle top sheen -->
+    <path
+        android:fillColor="#22FFFFFF"
+        android:pathData="M30,24 h48 a6,6 0 0 1 6,6 v18 h-60 v-18 a6,6 0 0 1 6,-6 z" />
+    <!-- Crisp white play triangle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43,38 L71,54 L43,70 Z" />
+    <!-- Gold sparkle accent -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M73,30 L74.5,33.5 L78,35 L74.5,36.5 L73,40 L71.5,36.5 L68,35 L71.5,33.5 Z" />
 </vector>
