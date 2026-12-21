@@ -11,6 +11,22 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: '2026-12-21-seamless-updates',
+    version: 'v1.5.0',
+    date: 'Dec 21, 2026',
+    title: 'Floating Pill Navbar, Better Search & Seamless Updates',
+    badge: 'New',
+    highlights: [
+      'New floating frosted-glass pill top navbar and refreshed hero banner across Web, Mobile, and TV.',
+      'Built-in TMDB proxy for Airtel/Jio networks plus typo-tolerant search (e.g. "panchat" → Panchayat).',
+      'More Like This & Similar Series suggestions directly below the video player.',
+      'Fullscreen TV player cursor lock, smoother Android TV performance, and stronger Ad Shield.',
+      'Seamless in-place APK updates with pre-install signature & integrity verification.',
+    ],
+    actionLabel: 'Explore Home',
+    actionHref: '/',
+  },
+  {
     id: '2026-12-20-auto-update',
     version: 'v1.4.0',
     date: 'Dec 20, 2026',
