@@ -187,10 +187,14 @@ object AppUpdater {
                 val apkFile = File(dir, if (BuildConfig.IS_TV) "cinevo-tv.apk" else "cinevo-mobile.apk")
                 if (apkFile.exists()) apkFile.delete()
 
-                val conn = (URL(info.apkUrl).openConnection() as HttpURLConnection).apply {
+                val sep = if (info.apkUrl.contains('?')) '&' else '?'
+                val apkUrlWithBust = "${info.apkUrl}${sep}t=${System.currentTimeMillis()}"
+                val conn = (URL(apkUrlWithBust).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15000
-                    readTimeout = 30000
+                    readTimeout = 60000
+                    useCaches = false
                     instanceFollowRedirects = true
+                    setRequestProperty("Cache-Control", "no-cache")
                 }
                 if (conn.responseCode != 200) {
                     throw IllegalStateException("Download failed (HTTP ${conn.responseCode})")
@@ -202,9 +206,42 @@ object AppUpdater {
                 }
                 conn.disconnect()
 
+                // Edge case: reject empty or truncated downloads before invoking installer
+                if (!apkFile.exists() || apkFile.length() < 100_000L) {
+                    if (apkFile.exists()) apkFile.delete()
+                    throw IllegalStateException("Downloaded APK is incomplete. Please try again.")
+                }
+
+                // Edge case: detect package mismatch, downgrade, or signing conflict before Android shows "App not installed"
+                val validation = validateUpdateApk(activity, apkFile)
+
                 mainHandler.post {
-                    if (!activity.isFinishing && !activity.isDestroyed) {
-                        promptInstall(activity, apkFile)
+                    if (activity.isFinishing || activity.isDestroyed) return@post
+                    when (validation) {
+                        UpdateValidation.OK -> promptInstall(activity, apkFile)
+                        UpdateValidation.SIGNATURE_MISMATCH -> showSignatureConflictDialog(activity, info)
+                        UpdateValidation.PACKAGE_MISMATCH -> {
+                            Toast.makeText(
+                                activity,
+                                "Update APK package does not match this app.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        UpdateValidation.DOWNGRADE -> {
+                            Toast.makeText(
+                                activity,
+                                "Already on a newer or equal version.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        UpdateValidation.CORRUPT -> {
+                            apkFile.delete()
+                            Toast.makeText(
+                                activity,
+                                "Update file appears corrupted. Please retry.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -217,6 +254,98 @@ object AppUpdater {
                 }
             }
         }
+    }
+
+    private enum class UpdateValidation {
+        OK, SIGNATURE_MISMATCH, PACKAGE_MISMATCH, DOWNGRADE, CORRUPT
+    }
+
+    @Suppress("DEPRECATION")
+    private fun validateUpdateApk(context: Context, apkFile: File): UpdateValidation {
+        return try {
+            val pm = context.packageManager
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                android.content.pm.PackageManager.GET_SIGNATURES
+            }
+            val archiveInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
+                ?: return UpdateValidation.CORRUPT
+
+            if (archiveInfo.packageName != context.packageName) {
+                return UpdateValidation.PACKAGE_MISMATCH
+            }
+
+            val installedInfo = pm.getPackageInfo(context.packageName, flags)
+            val archiveCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                archiveInfo.longVersionCode
+            } else {
+                archiveInfo.versionCode.toLong()
+            }
+            val installedCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                installedInfo.longVersionCode
+            } else {
+                installedInfo.versionCode.toLong()
+            }
+            if (archiveCode < installedCode) {
+                return UpdateValidation.DOWNGRADE
+            }
+
+            val archiveSigs = getSignatureBytes(archiveInfo)
+            val installedSigs = getSignatureBytes(installedInfo)
+            if (archiveSigs.isNotEmpty() && installedSigs.isNotEmpty() && archiveSigs != installedSigs) {
+                return UpdateValidation.SIGNATURE_MISMATCH
+            }
+
+            UpdateValidation.OK
+        } catch (_: Exception) {
+            UpdateValidation.OK
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getSignatureBytes(info: android.content.pm.PackageInfo): Set<String> {
+        return try {
+            val sigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val signingInfo = info.signingInfo ?: return emptySet()
+                if (signingInfo.hasMultipleSigners()) {
+                    signingInfo.apkContentsSigners
+                } else {
+                    signingInfo.signingCertificateHistory
+                }
+            } else {
+                info.signatures
+            } ?: return emptySet()
+            sigs.map { it.toCharsString() }.toSet()
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
+    private fun showSignatureConflictDialog(activity: Activity, info: UpdateInfo) {
+        AlertDialog.Builder(activity)
+            .setTitle("One-Time Reinstall Needed")
+            .setMessage(
+                "This update (v${info.versionName}) uses a different signing key than the older version currently installed, so Android cannot overwrite it directly.\n\n" +
+                    "Tap 'Uninstall Old' to remove the old build, then install Cinevo v${info.versionName} from the browser or download page. Future updates will install automatically."
+            )
+            .setPositiveButton("Open Download Page") { _, _ ->
+                try {
+                    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.apkUrl)))
+                } catch (_: Exception) {
+                    // Ignored
+                }
+            }
+            .setNeutralButton("Uninstall Old") { _, _ ->
+                try {
+                    val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:${activity.packageName}"))
+                    activity.startActivity(intent)
+                } catch (_: Exception) {
+                    // Ignored
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun promptInstall(activity: Activity, apkFile: File) {
