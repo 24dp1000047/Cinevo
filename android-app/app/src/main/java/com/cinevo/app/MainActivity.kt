@@ -500,9 +500,13 @@ class MainActivity : AppCompatActivity() {
                   will-change: scroll-position;
                 }
                 ${if (BuildConfig.IS_TV) """
+                html, body, .overflow-x-auto {
+                  scroll-behavior: auto !important;
+                }
                 *, *::before, *::after {
                   animation-duration: 0.01ms !important;
-                  transition-duration: 0.08s !important;
+                  transition-duration: 0.05s !important;
+                  box-shadow: none !important;
                 }
                 """ else ""}
                 .adsbygoogle, [id^="google_ads_"], [class*="popunder"], [id*="adsterra"] {
@@ -572,11 +576,14 @@ class MainActivity : AppCompatActivity() {
               window.addEventListener('resize', () => updateCursor(), { passive: true });
 
               function getFocusable() {
-                const raw = document.querySelectorAll('a[href], button:not([disabled]), input, select, [role="button"], [tabindex]:not([tabindex="-1"])');
+                // In fullscreen player mode, lock D-pad cursor strictly to player controls + video iframe
+                const fsRoot = document.querySelector('[data-tv-fullscreen="true"]');
+                const scope = fsRoot || document;
+                const raw = scope.querySelectorAll('a[href], button:not([disabled]), input, select, iframe, [role="button"], [tabindex]:not([tabindex="-1"])');
                 const out = [];
                 for (let i = 0; i < raw.length; i++) {
                   const el = raw[i];
-                  if (el.tabIndex < 0) continue;
+                  if (el.tabIndex < 0 && el.tagName !== 'IFRAME') continue;
                   if (el.getClientRects().length === 0) continue;
                   const r = el.getBoundingClientRect();
                   if (r.width > 0 && r.height > 0) {
@@ -654,6 +661,10 @@ class MainActivity : AppCompatActivity() {
                 else -> null
             }
             if (dir != null) {
+                // Throttle key-repeat events on low-end TV CPUs so focus stays smooth
+                if (event.repeatCount > 0 && event.repeatCount % 2 == 1) {
+                    return true
+                }
                 webView.evaluateJavascript("window.__cinevoMoveFocus && window.__cinevoMoveFocus('$dir');", null)
                 return true
             }

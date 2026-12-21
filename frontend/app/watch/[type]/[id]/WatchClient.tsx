@@ -99,6 +99,16 @@ export default function WatchClient({
   const [isTheaterMode, setIsTheaterMode] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const playerContainerRef = useRef<HTMLDivElement>(null);
+  const exitFullscreenBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (isFullscreen) {
+      const t = setTimeout(() => {
+        exitFullscreenBtnRef.current?.focus({ preventScroll: true });
+      }, 60);
+      return () => clearTimeout(t);
+    }
+  }, [isFullscreen]);
 
   const selectServer = useCallback((serverId: string, isAuto = false) => {
     setIsIframeLoading(true);
@@ -299,6 +309,7 @@ export default function WatchClient({
             {activeServer && activeServer.type === 'embed' ? (
               <div
                 ref={playerContainerRef}
+                data-tv-fullscreen={isFullscreen ? 'true' : undefined}
                 className={`bg-black ${
                   isFullscreen
                     ? 'fixed inset-0 z-[9999] w-screen h-screen'
@@ -306,11 +317,11 @@ export default function WatchClient({
                 }`}
               >
                 {/* Header Back & Info Bar */}
-                <div className="absolute top-0 left-0 right-0 p-3.5 bg-gradient-to-b from-black/80 to-transparent flex items-center justify-between z-20 pointer-events-none">
+                <div className="absolute top-0 left-0 right-0 p-3.5 bg-gradient-to-b from-black/80 to-transparent flex items-center justify-between z-30 pointer-events-none">
                   <div className="flex items-center gap-3 pointer-events-auto">
                     <Link
                       href={backUrl}
-                      className="p-1.5 rounded-full bg-black/60 hover:bg-white/20 text-white backdrop-blur-md transition"
+                      className="p-1.5 rounded-full bg-black/70 hover:bg-white/20 text-white transition focus:outline-none focus:ring-2 focus:ring-amber-400"
                       title="Back"
                     >
                       <ArrowLeft className="w-4 h-4" />
@@ -321,14 +332,37 @@ export default function WatchClient({
                   </div>
 
                   <div className="flex items-center gap-2 pointer-events-auto">
-                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-black/60 border border-white/10 text-zinc-300 backdrop-blur-md">
+                    {isFullscreen && mediaType === 'tv' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handlePrevEpisode}
+                          disabled={!hasPrevEpisode}
+                          className="px-2.5 py-1 rounded-full bg-black/75 hover:bg-zinc-800 text-white border border-white/20 text-[11px] font-semibold flex items-center gap-1 disabled:opacity-40 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                          <span>Prev</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextEpisode}
+                          disabled={!hasNextEpisode}
+                          className="px-2.5 py-1 rounded-full bg-black/75 hover:bg-zinc-800 text-white border border-white/20 text-[11px] font-semibold flex items-center gap-1 disabled:opacity-40 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400"
+                        >
+                          <span>Next</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-black/70 border border-white/10 text-zinc-300">
                       {activeServer.name}
                     </span>
                     <button
+                      ref={exitFullscreenBtnRef}
                       type="button"
                       onClick={toggleFullscreen}
                       title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
-                      className="p-1.5 rounded-full bg-black/70 hover:bg-brand-red text-white border border-white/15 backdrop-blur-md transition cursor-pointer"
+                      className="p-1.5 rounded-full bg-black/80 hover:bg-brand-red text-white border border-white/20 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400"
                     >
                       {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
                     </button>
@@ -343,6 +377,7 @@ export default function WatchClient({
 
                 <iframe
                   key={`${activeServer.id}-${id}-${seasonNumber}-${episodeNumber}`}
+                  tabIndex={0}
                   src={activeServer.url}
                   title={title}
                   allowFullScreen

@@ -59,6 +59,8 @@ export function HeroBanner({ item: singleItem, items: itemArray }: HeroBannerPro
     setShowBgTrailer(false);
     setIsMuted(true);
     if (!trailerKey) return;
+    // Skip heavy auto-playing background YouTube iframe on Android TV for smooth performance
+    if (typeof navigator !== 'undefined' && navigator.userAgent.includes('CinevoTV')) return;
     const t = setTimeout(() => setShowBgTrailer(true), 1200);
     return () => clearTimeout(t);
   }, [currentItem?.id, trailerKey]);
