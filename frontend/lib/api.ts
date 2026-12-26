@@ -391,11 +391,6 @@ export const getEmbedUrl = (
         ? `https://vidsrc.su/embed/tv/${tmdbId}/${season}/${episode}`
         : `https://vidsrc.su/embed/movie/${tmdbId}`;
 
-    case 'vidgod':
-      return isTV
-        ? `https://vidgod.com/embed/tv/${tmdbId}/${season}/${episode}`
-        : `https://vidgod.com/embed/movie/${tmdbId}`;
-
     case 'vidsrcme':
       return isTV
         ? `https://vidsrcme.ru/embed/tv/${tmdbId}/${season}/${episode}`
@@ -467,7 +462,6 @@ const SERVER_DEFINITIONS: Array<{
     { id: 'vidbolt', name: 'VidBolt', features: 'High-speed CDN mirror', icon: 'flame' },
     { id: 'vidnest', name: 'VidNest', features: 'Multi-language subtitle support', icon: 'layers' },
     { id: 'vidsrcsu', name: 'VidSrc.su', features: 'Multi-audio & subtitle tracks', icon: 'globe' },
-    { id: 'vidgod', name: 'VidGod', features: 'Backup HD embed source', icon: 'monitor' },
     { id: 'vidsrcme', name: 'VidSrc.me', features: 'Deep international archive', icon: 'play' },
     { id: '1embed', name: '1Embed', features: 'Universal fallback embed', icon: 'server' },
   ];
