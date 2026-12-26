@@ -244,6 +244,13 @@ export const getEmbedUrl = (
   const timeParamVidKing = startSec > 0 ? `&t=${startSec}` : '';
 
   switch (selectedServer) {
+    case 'indian-hindi': {
+      const startParam = startSec > 0 ? `&t=${startSec}` : '';
+      return isTV
+        ? `https://web.screenscape.fun/embed?tmdb=${tmdbId}&type=tv&season=${season}&episode=${episode}${startParam}`
+        : `https://web.screenscape.fun/embed?tmdb=${tmdbId}&type=movie${startParam}`;
+    }
+
     case 'cinezo':
       return isTV
         ? `https://cinezo.st/tv/${tmdbId}?season=${season}&episode=${episode}`
@@ -423,6 +430,7 @@ const SERVER_DEFINITIONS: Array<{
   features: string;
   icon: StreamServer['icon'];
 }> = [
+  { id: 'indian-hindi', name: '#1 Indian (Hindi/Dubbed)', quality: 'HD/4K', features: 'Hindi, Indian & dubbed audio streams', icon: 'flame' },
   { id: 'cinezo', name: 'Cinezo (No Ads)', quality: '4K UHD', features: 'Ad-free high-speed stream', icon: 'sparkles' },
   { id: 'cinesrc', name: 'CineSrc (No Ads)', quality: '4K UHD', features: 'Ad-free multi-server stream', icon: 'flame' },
   { id: 'vidqueen', name: 'VidQueen', quality: '4K UHD', features: '4K Ultra HD multi-server player', icon: 'sparkles' },
