@@ -251,6 +251,11 @@ export const getEmbedUrl = (
         : `https://web.screenscape.fun/embed?tmdb=${tmdbId}&type=movie${startParam}`;
     }
 
+    case 'vidrift':
+      return isTV
+        ? `https://embed.vidrift.net/embed/tv/${tmdbId}/${season}/${episode}?brandColor=${color}&hide=next`
+        : `https://embed.vidrift.net/embed/movie/${tmdbId}?brandColor=${color}&hide=next`;
+
     case 'cinezo':
       return isTV
         ? `https://cinezo.st/tv/${tmdbId}?season=${season}&episode=${episode}`
@@ -430,41 +435,42 @@ const SERVER_DEFINITIONS: Array<{
   features: string;
   icon: StreamServer['icon'];
 }> = [
-  { id: 'cinezo', name: 'Cinezo (No Ads)', quality: '4K UHD', features: 'Ad-free high-speed stream', icon: 'sparkles' },
-  { id: 'cinesrc', name: 'CineSrc (No Ads)', quality: '4K UHD', features: 'Ad-free multi-server stream', icon: 'flame' },
-  { id: 'vidqueen', name: 'VidQueen', quality: '4K UHD', features: '4K Ultra HD multi-server player', icon: 'sparkles' },
-  { id: 'vidmario', name: 'VidMario', quality: '4K UHD', features: '4K Ultra HD adaptive player', icon: 'sparkles' },
-  { id: 'vidora', name: 'Vidora', quality: '4K UHD', features: 'Fast 4K & HD mirror player', icon: 'monitor' },
-  { id: 'indian-hindi', name: '#1 Indian (Hindi/Dubbed)', quality: 'HD/4K', features: 'Hindi, Indian & dubbed audio streams', icon: 'flame' },
-  { id: 'peestream', name: 'PeeStream (No Ads)', features: 'Clean ad-free player', icon: 'zap' },
-  { id: 'flaxmovies', name: 'FlaxMovies (No Ads)', features: 'Ad-free HD playback with subtitles', icon: 'play' },
-  { id: 'moviesapi', name: 'MoviesAPI (No Ads)', features: 'Ad-free multi-quality HLS', icon: 'server' },
-  { id: 'vidlink', name: 'VidLink', features: 'Ultra-fast CDN & instant seeking', icon: 'sparkles' },
-  { id: 'vidsrc-embed', name: 'VidSrc Embed', features: 'Reliable primary embed mirror', icon: 'globe' },
-  { id: 'videasy', name: 'VidEasy', features: 'Fast adaptive player', icon: 'zap' },
-  { id: '111movies', name: '111Movies', features: 'Multi-source fallback mirror', icon: 'layers' },
-  { id: 'vidzee', name: 'VidZee', features: 'High-bitrate HD stream', icon: 'flame' },
-  { id: 'vidsrc', name: 'VidSrc', features: 'Classic multi-mirror source', icon: 'globe' },
-  { id: '2embed', name: '2Embed', features: 'Wide catalog backup server', icon: 'layers' },
-  { id: 'mapple', name: 'Mapple', features: 'Clean minimalist player', icon: 'play' },
-  { id: 'primesrc', name: 'PrimeSrc', features: 'Multi-provider aggregator', icon: 'sparkles' },
-  { id: 'multiembed', name: 'MultiEmbed', features: 'Deep archive & classic releases', icon: 'monitor' },
-  { id: 'autoembed', name: 'AutoEmbed', features: 'Automated TMDB server routing', icon: 'radio' },
-  { id: 'vixsrc', name: 'VixSrc', features: 'Fast direct HLS embed', icon: 'zap' },
-  { id: 'vidlove', name: 'VidLove', features: 'HD backup streaming server', icon: 'play' },
-  { id: 'vidfast', name: 'VidFast', features: 'Low-latency fast start player', icon: 'flame' },
-  { id: 'filmu', name: 'Filmu', features: 'Alternative HD mirror', icon: 'server' },
-  { id: 'vidcore', name: 'VidCore', features: 'Modern HTML5 stream engine', icon: 'sparkles' },
-  { id: 'vaplayer', name: 'VAPlayer', features: 'International audio & subs', icon: 'globe' },
-  { id: 'vares', name: 'Vares', features: 'Lightweight backup player', icon: 'radio' },
-  { id: 'vidking', name: 'VidKing', features: '1080p bufferless player', icon: 'zap' },
-  { id: 'vidbolt', name: 'VidBolt', features: 'High-speed CDN mirror', icon: 'flame' },
-  { id: 'vidnest', name: 'VidNest', features: 'Multi-language subtitle support', icon: 'layers' },
-  { id: 'vidsrcsu', name: 'VidSrc.su', features: 'Multi-audio & subtitle tracks', icon: 'globe' },
-  { id: 'vidgod', name: 'VidGod', features: 'Backup HD embed source', icon: 'monitor' },
-  { id: 'vidsrcme', name: 'VidSrc.me', features: 'Deep international archive', icon: 'play' },
-  { id: '1embed', name: '1Embed', features: 'Universal fallback embed', icon: 'server' },
-];
+    { id: 'cinezo', name: 'Cinezo (No Ads)', quality: '4K UHD', features: 'Ad-free high-speed stream', icon: 'sparkles' },
+    { id: 'cinesrc', name: 'CineSrc (No Ads)', quality: '4K UHD', features: 'Ad-free multi-server stream', icon: 'flame' },
+    { id: 'vidqueen', name: 'VidQueen', quality: '4K UHD', features: '4K Ultra HD multi-server player', icon: 'sparkles' },
+    { id: 'vidmario', name: 'VidMario', quality: '4K UHD', features: '4K Ultra HD adaptive player', icon: 'sparkles' },
+    { id: 'vidora', name: 'Vidora', quality: '4K UHD', features: 'Fast 4K & HD mirror player', icon: 'monitor' },
+    { id: 'indian-hindi', name: '#1 Indian (Hindi/Dubbed)', quality: 'HD/4K', features: 'Hindi, Indian & dubbed audio streams', icon: 'flame' },
+    { id: 'vidrift', name: 'VidRift', quality: 'HD/4K', features: 'Fast clean embed player', icon: 'sparkles' },
+    { id: 'peestream', name: 'PeeStream (No Ads)', features: 'Clean ad-free player', icon: 'zap' },
+    { id: 'flaxmovies', name: 'FlaxMovies (No Ads)', features: 'Ad-free HD playback with subtitles', icon: 'play' },
+    { id: 'moviesapi', name: 'MoviesAPI (No Ads)', features: 'Ad-free multi-quality HLS', icon: 'server' },
+    { id: 'vidlink', name: 'VidLink', features: 'Ultra-fast CDN & instant seeking', icon: 'sparkles' },
+    { id: 'vidsrc-embed', name: 'VidSrc Embed', features: 'Reliable primary embed mirror', icon: 'globe' },
+    { id: 'videasy', name: 'VidEasy', features: 'Fast adaptive player', icon: 'zap' },
+    { id: '111movies', name: '111Movies', features: 'Multi-source fallback mirror', icon: 'layers' },
+    { id: 'vidzee', name: 'VidZee', features: 'High-bitrate HD stream', icon: 'flame' },
+    { id: 'vidsrc', name: 'VidSrc', features: 'Classic multi-mirror source', icon: 'globe' },
+    { id: '2embed', name: '2Embed', features: 'Wide catalog backup server', icon: 'layers' },
+    { id: 'mapple', name: 'Mapple', features: 'Clean minimalist player', icon: 'play' },
+    { id: 'primesrc', name: 'PrimeSrc', features: 'Multi-provider aggregator', icon: 'sparkles' },
+    { id: 'multiembed', name: 'MultiEmbed', features: 'Deep archive & classic releases', icon: 'monitor' },
+    { id: 'autoembed', name: 'AutoEmbed', features: 'Automated TMDB server routing', icon: 'radio' },
+    { id: 'vixsrc', name: 'VixSrc', features: 'Fast direct HLS embed', icon: 'zap' },
+    { id: 'vidlove', name: 'VidLove', features: 'HD backup streaming server', icon: 'play' },
+    { id: 'vidfast', name: 'VidFast', features: 'Low-latency fast start player', icon: 'flame' },
+    { id: 'filmu', name: 'Filmu', features: 'Alternative HD mirror', icon: 'server' },
+    { id: 'vidcore', name: 'VidCore', features: 'Modern HTML5 stream engine', icon: 'sparkles' },
+    { id: 'vaplayer', name: 'VAPlayer', features: 'International audio & subs', icon: 'globe' },
+    { id: 'vares', name: 'Vares', features: 'Lightweight backup player', icon: 'radio' },
+    { id: 'vidking', name: 'VidKing', features: '1080p bufferless player', icon: 'zap' },
+    { id: 'vidbolt', name: 'VidBolt', features: 'High-speed CDN mirror', icon: 'flame' },
+    { id: 'vidnest', name: 'VidNest', features: 'Multi-language subtitle support', icon: 'layers' },
+    { id: 'vidsrcsu', name: 'VidSrc.su', features: 'Multi-audio & subtitle tracks', icon: 'globe' },
+    { id: 'vidgod', name: 'VidGod', features: 'Backup HD embed source', icon: 'monitor' },
+    { id: 'vidsrcme', name: 'VidSrc.me', features: 'Deep international archive', icon: 'play' },
+    { id: '1embed', name: '1Embed', features: 'Universal fallback embed', icon: 'server' },
+  ];
 
 export const generateServers = (
   tmdbId: number,
@@ -926,10 +932,10 @@ export const api = {
           rawResults[0]?.media_type === 'movie'
             ? rawResults[0]
             : rawResults.slice(0, 3).find((item) => {
-                if (item.media_type !== 'movie') return false;
-                const title = ((item as Movie).title || '').toLowerCase();
-                return title.includes(normalizedQuery);
-              });
+              if (item.media_type !== 'movie') return false;
+              const title = ((item as Movie).title || '').toLowerCase();
+              return title.includes(normalizedQuery);
+            });
 
         if (candidateMovie) {
           try {
@@ -1084,17 +1090,17 @@ export const api = {
     const fb = fallbackKeys[id];
     return fb
       ? [
-          {
-            id: `fb-${id}`,
-            key: fb.key,
-            name: fb.name,
-            site: 'YouTube',
-            size: 1080,
-            type: 'Trailer',
-            official: true,
-            published_at: '2025-01-01',
-          },
-        ]
+        {
+          id: `fb-${id}`,
+          key: fb.key,
+          name: fb.name,
+          site: 'YouTube',
+          size: 1080,
+          type: 'Trailer',
+          official: true,
+          published_at: '2025-01-01',
+        },
+      ]
       : [];
   },
 
@@ -1114,17 +1120,17 @@ export const api = {
     const fb = fallbackKeys[id];
     return fb
       ? [
-          {
-            id: `fb-tv-${id}`,
-            key: fb.key,
-            name: fb.name,
-            site: 'YouTube',
-            size: 1080,
-            type: 'Trailer',
-            official: true,
-            published_at: '2025-01-01',
-          },
-        ]
+        {
+          id: `fb-tv-${id}`,
+          key: fb.key,
+          name: fb.name,
+          site: 'YouTube',
+          size: 1080,
+          type: 'Trailer',
+          official: true,
+          published_at: '2025-01-01',
+        },
+      ]
       : [];
   },
 
