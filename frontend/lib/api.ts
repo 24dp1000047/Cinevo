@@ -430,12 +430,12 @@ const SERVER_DEFINITIONS: Array<{
   features: string;
   icon: StreamServer['icon'];
 }> = [
-  { id: 'indian-hindi', name: '#1 Indian (Hindi/Dubbed)', quality: 'HD/4K', features: 'Hindi, Indian & dubbed audio streams', icon: 'flame' },
   { id: 'cinezo', name: 'Cinezo (No Ads)', quality: '4K UHD', features: 'Ad-free high-speed stream', icon: 'sparkles' },
   { id: 'cinesrc', name: 'CineSrc (No Ads)', quality: '4K UHD', features: 'Ad-free multi-server stream', icon: 'flame' },
   { id: 'vidqueen', name: 'VidQueen', quality: '4K UHD', features: '4K Ultra HD multi-server player', icon: 'sparkles' },
   { id: 'vidmario', name: 'VidMario', quality: '4K UHD', features: '4K Ultra HD adaptive player', icon: 'sparkles' },
   { id: 'vidora', name: 'Vidora', quality: '4K UHD', features: 'Fast 4K & HD mirror player', icon: 'monitor' },
+  { id: 'indian-hindi', name: '#1 Indian (Hindi/Dubbed)', quality: 'HD/4K', features: 'Hindi, Indian & dubbed audio streams', icon: 'flame' },
   { id: 'peestream', name: 'PeeStream (No Ads)', features: 'Clean ad-free player', icon: 'zap' },
   { id: 'flaxmovies', name: 'FlaxMovies (No Ads)', features: 'Ad-free HD playback with subtitles', icon: 'play' },
   { id: 'moviesapi', name: 'MoviesAPI (No Ads)', features: 'Ad-free multi-quality HLS', icon: 'server' },
