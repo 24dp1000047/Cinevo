@@ -17,7 +17,6 @@ import {
   Menu,
   X,
   Clock,
-  Radio,
   Calendar,
 } from 'lucide-react';
 import { SearchOverlay } from '../search/SearchOverlay';
@@ -67,7 +66,6 @@ export function Navbar() {
     { name: 'Home', href: '/', icon: Home, match: (p: string) => p === '/' },
     { name: 'Movies', href: '/movies', icon: Clapperboard, match: (p: string) => p.startsWith('/movies') || p.startsWith('/movie/') },
     { name: 'Shows', href: '/series', icon: Tv, match: (p: string) => p.startsWith('/series') || p.startsWith('/tv/') },
-    { name: 'Live TV', href: '/live', icon: Radio, match: (p: string) => p.startsWith('/live') },
     { name: 'Upcoming', href: '/upcoming', icon: Calendar, match: (p: string) => p.startsWith('/upcoming') },
     { name: 'Discover', href: '/discover', icon: Compass, match: (p: string) => p.startsWith('/discover') },
     {
