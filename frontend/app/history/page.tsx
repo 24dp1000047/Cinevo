@@ -84,7 +84,12 @@ export default function HistoryPage() {
                 key={`${item.tmdbId}-${item.mediaType}-${idx}`}
                 className="group relative rounded-2xl overflow-hidden bg-zinc-900 border border-white/5 hover:border-brand-red/50 transition-all shadow-xl"
               >
-                <div className="relative aspect-video w-full bg-zinc-800">
+                <Link
+                  href={watchUrl}
+                  data-tv-card="true"
+                  className="block relative aspect-video w-full bg-zinc-800 cursor-pointer"
+                  aria-label={`Resume ${item.title}`}
+                >
                   <FallbackImage
                     path={item.posterPath}
                     tmdbSize="w500"
@@ -93,16 +98,12 @@ export default function HistoryPage() {
                     sizes="(max-width: 640px) 300px, 350px"
                     className="object-cover group-hover:scale-105 transition duration-500"
                   />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
-                    <Link
-                      href={watchUrl}
-                      className="w-12 h-12 rounded-full bg-brand-red text-white flex items-center justify-center shadow-xl hover:scale-110 transition"
-                      title="Resume Playback"
-                    >
+                  <div className="absolute inset-0 bg-black/25 group-hover:bg-black/45 flex items-center justify-center transition">
+                    <span className="w-12 h-12 rounded-full bg-brand-red/90 group-hover:bg-brand-red text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition">
                       <Play className="w-5 h-5 fill-current ml-0.5" />
-                    </Link>
+                    </span>
                   </div>
-                </div>
+                </Link>
 
                 {/* Progress bar */}
                 <div className="w-full bg-zinc-800 h-1.5">

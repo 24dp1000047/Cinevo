@@ -233,6 +233,7 @@ export default function HomePage() {
   const { data: kdramaShows = [], isLoading: isKdramaLoading } = useMediaByLanguage('tv', 'ko');
   const { data: animeShows = [], isLoading: isAnimeLoading } = useMediaByLanguage('tv', 'ja', [16]);
   const { data: history = [] } = useHistory();
+  const continueRowRef = useRef<HTMLDivElement>(null);
 
   const heroItem = trending[0] || popularMovies[0];
   const moodItems = selectedMood.genreId === 0 ? trending : moodGenreMovies;
@@ -260,11 +261,31 @@ export default function HomePage() {
       {/* Continue Watching Section */}
       {history.length > 0 && (
         <div className="px-4 md:px-12 mt-8 mb-4">
-          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white mb-4 flex items-center gap-2">
-            <span className="w-1.5 h-6 bg-brand-red rounded-full inline-block" />
-            Continue Watching
-          </h2>
-          <div className="flex items-center gap-4 overflow-x-auto no-scrollbar scroll-smooth py-2">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+              <span className="w-1.5 h-6 bg-brand-red rounded-full inline-block" />
+              Continue Watching
+            </h2>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => scrollRow(continueRowRef, 'left')}
+                aria-label="Scroll Continue Watching left"
+                className="w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white flex items-center justify-center transition cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollRow(continueRowRef, 'right')}
+                aria-label="Scroll Continue Watching right"
+                className="w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white flex items-center justify-center transition cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+          <div ref={continueRowRef} className="flex items-center gap-4 overflow-x-auto no-scrollbar scroll-smooth py-2">
             {history.slice(0, 10).map((item, idx) => {
               const watchUrl =
                 item.mediaType === 'movie'
@@ -273,11 +294,13 @@ export default function HomePage() {
               const percent = Math.min(100, Math.round((item.progress / (item.duration || 1)) * 100));
 
               return (
-                <div
+                <Link
                   key={`${item.tmdbId}-${item.mediaType}-${idx}`}
-                  className="group relative flex-shrink-0 w-64 rounded-xl overflow-hidden bg-zinc-900 border border-white/5 hover:border-brand-red/50 transition duration-300"
+                  href={watchUrl}
+                  data-tv-card="true"
+                  className="group relative flex-shrink-0 w-64 rounded-xl overflow-hidden bg-zinc-900 border border-white/5 hover:border-brand-red/50 focus:outline-none focus:ring-2 focus:ring-amber-400 transition duration-300 block cursor-pointer"
                 >
-                  <Link href={watchUrl} className="block relative aspect-video w-full bg-zinc-800">
+                  <div className="block relative aspect-video w-full bg-zinc-800">
                     <FallbackImage
                       path={item.posterPath}
                       tmdbSize="w500"
@@ -286,12 +309,12 @@ export default function HomePage() {
                       sizes="256px"
                       className="object-cover group-hover:scale-105 transition duration-500"
                     />
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
-                      <div className="w-10 h-10 rounded-full bg-brand-red text-white flex items-center justify-center shadow-lg">
+                    <div className="absolute inset-0 bg-black/25 group-hover:bg-black/45 flex items-center justify-center transition">
+                      <div className="w-11 h-11 rounded-full bg-brand-red/90 group-hover:bg-brand-red text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition">
                         <Play className="w-5 h-5 fill-current ml-0.5" />
                       </div>
                     </div>
-                  </Link>
+                  </div>
 
                   <div className="w-full bg-zinc-800 h-1">
                     <div className="bg-brand-red h-full" style={{ width: `${percent}%` }} />
@@ -300,11 +323,11 @@ export default function HomePage() {
                   <div className="p-3">
                     <h4 className="text-sm font-semibold text-white truncate">{item.title}</h4>
                     <p className="text-xs text-zinc-400 mt-0.5">
-                      {item.mediaType === 'tv' ? `S${item.season} E${item.episode} • ` : ''}
+                      {item.mediaType === 'tv' ? `S${item.season || 1} E${item.episode || 1} • ` : ''}
                       {percent}% watched
                     </p>
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>
