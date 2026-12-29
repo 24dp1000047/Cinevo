@@ -1232,6 +1232,80 @@ export const api = {
   },
   syncHistory: async (items: any[]) => items,
 
+  // Upcoming movies (release calendar)
+  getUpcomingMovies: async (page = 1): Promise<Movie[]> => {
+    try {
+      const res = await tmdbClient.get('/movie/upcoming', { params: { page, region: 'IN' } });
+      return (res.data.results || []) as Movie[];
+    } catch {
+      try {
+        const res = await tmdbClient.get('/movie/upcoming', { params: { page } });
+        return (res.data.results || []) as Movie[];
+      } catch {
+        return page === 1 ? FALLBACK_MOVIES : [];
+      }
+    }
+  },
+
+  // Language-filtered rows (Hindi, Tamil/Telugu, Korean, Japanese Anime, etc.)
+  getMediaByLanguage: async (
+    mediaType: 'movie' | 'tv',
+    language: string,
+    extraGenres?: number[],
+    page = 1
+  ): Promise<(Movie | TVShow)[]> => {
+    try {
+      const params: Record<string, string | number> = {
+        with_original_language: language,
+        sort_by: 'popularity.desc',
+        page,
+      };
+      if (extraGenres && extraGenres.length > 0) {
+        params.with_genres = extraGenres.join(',');
+      }
+      const res = await tmdbClient.get(`/discover/${mediaType}`, { params });
+      return (res.data.results || []).map((item: any) => ({ ...item, media_type: mediaType }));
+    } catch {
+      return [];
+    }
+  },
+
+  // Person details & filmography (Actor / Director page)
+  getPersonDetails: async (personId: number): Promise<any | null> => {
+    if (!personId) return null;
+    try {
+      const res = await tmdbClient.get(`/person/${personId}`);
+      return res.data || null;
+    } catch {
+      return null;
+    }
+  },
+
+  getPersonCredits: async (personId: number): Promise<(Movie | TVShow)[]> => {
+    if (!personId) return [];
+    try {
+      const res = await tmdbClient.get(`/person/${personId}/combined_credits`);
+      const cast: any[] = res.data?.cast || [];
+      const crew: any[] = (res.data?.crew || []).filter((c: any) => c.job === 'Director');
+      const seen = new Set<string>();
+      const combined: (Movie | TVShow)[] = [];
+      for (const item of [...cast, ...crew]) {
+        if (item.media_type !== 'movie' && item.media_type !== 'tv') continue;
+        const k = `${item.media_type}-${item.id}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        combined.push(item);
+      }
+      return combined.sort((a, b) => {
+        const da = (a as Movie).release_date || (a as TVShow).first_air_date || '0000-00-00';
+        const db = (b as Movie).release_date || (b as TVShow).first_air_date || '0000-00-00';
+        return db.localeCompare(da);
+      });
+    } catch {
+      return [];
+    }
+  },
+
   // Auth mock for graceful transition
   register: async () => ({ user: null, token: '' }),
   login: async () => ({ user: null, token: '' }),

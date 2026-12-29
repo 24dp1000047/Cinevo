@@ -3,12 +3,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter, useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Maximize, Maximize2, Minimize, Minimize2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Maximize, Maximize2, Minimize, Minimize2, Moon, RefreshCw, ShieldCheck } from 'lucide-react';
 import { usePlayback, useMovieDetails, useTVDetails, useTVSeason, useHistory, useSimilarMovies, useSimilarTV } from '../../../../hooks/useMedia';
 import { VideoPlayer } from '../../../../components/player/VideoPlayer';
 import { EpisodeSelector } from '../../../../components/player/EpisodeSelector';
 import { ServerSelector } from '../../../../components/player/ServerSelector';
 import { MovieRow } from '../../../../components/movie-row/MovieRow';
+import { guestStorage } from '../../../../lib/guestStorage';
 import { StreamServer } from '../../../../types';
 
 export default function WatchClient({
@@ -98,8 +99,49 @@ export default function WatchClient({
   const [autoSwitchCount, setAutoSwitchCount] = useState<number>(0);
   const [isTheaterMode, setIsTheaterMode] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [sleepSecondsLeft, setSleepSecondsLeft] = useState<number>(0);
+  const [isSleepPaused, setIsSleepPaused] = useState<boolean>(false);
+  const [nextEpCountdown, setNextEpCountdown] = useState<number | null>(null);
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const exitFullscreenBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Restore last working server saved specifically for this title
+  useEffect(() => {
+    if (!id || id <= 0) return;
+    const saved = guestStorage.getTitleServer(mediaType, id);
+    if (saved) {
+      setActiveServerId(saved);
+    }
+  }, [mediaType, id]);
+
+  // Sleep Timer countdown
+  useEffect(() => {
+    if (sleepSecondsLeft <= 0) return;
+    const t = setInterval(() => {
+      setSleepSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setIsSleepPaused(true);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [sleepSecondsLeft]);
+
+  const cycleSleepTimer = useCallback(() => {
+    const presets = [0, 15, 30, 60, 90];
+    const currentMin = sleepSecondsLeft > 0 ? Math.ceil(sleepSecondsLeft / 60) : 0;
+    const nextMin = presets.find((p) => p > currentMin) ?? 0;
+    setIsSleepPaused(false);
+    setSleepSecondsLeft(nextMin * 60);
+  }, [sleepSecondsLeft]);
+
+  const formatSleepTimer = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  };
 
   useEffect(() => {
     if (isFullscreen) {
@@ -113,15 +155,17 @@ export default function WatchClient({
   const selectServer = useCallback((serverId: string, isAuto = false) => {
     setIsIframeLoading(true);
     setHasIframeLoaded(false);
+    setIsSleepPaused(false);
     setActiveServerId(serverId);
     if (!isAuto) {
       setAutoSwitchCount(0);
       setFailoverNotice(null);
       if (typeof window !== 'undefined') {
         localStorage.setItem('cinevo_preferred_server', serverId);
+        guestStorage.saveTitleServer(mediaType, id, serverId);
       }
     }
-  }, []);
+  }, [mediaType, id]);
 
   // Auto-record progress to localStorage history so "Continue Watching" works on any server
   useEffect(() => {
@@ -273,9 +317,23 @@ export default function WatchClient({
 
   const handleNextEpisode = () => {
     if (hasNextEpisode) {
+      setNextEpCountdown(null);
       router.push(`/watch/tv/${id}?season=${seasonNumber}&episode=${episodeNumber + 1}`);
     }
   };
+
+  useEffect(() => {
+    if (nextEpCountdown === null) return;
+    if (nextEpCountdown <= 0) {
+      setNextEpCountdown(null);
+      if (hasNextEpisode) {
+        router.push(`/watch/tv/${id}?season=${seasonNumber}&episode=${episodeNumber + 1}`);
+      }
+      return;
+    }
+    const t = setTimeout(() => setNextEpCountdown((c) => (c !== null ? c - 1 : null)), 1000);
+    return () => clearTimeout(t);
+  }, [nextEpCountdown, hasNextEpisode, router, id, seasonNumber, episodeNumber]);
 
   const backUrl = mediaType === 'movie' ? `/movie/${id}` : `/tv/${id}`;
 
@@ -375,20 +433,37 @@ export default function WatchClient({
                   </div>
                 )}
 
-                <iframe
-                  key={`${activeServer.id}-${id}-${seasonNumber}-${episodeNumber}`}
-                  tabIndex={0}
-                  src={activeServer.url}
-                  title={title}
-                  allowFullScreen
-                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write; screen-wake-lock"
-                  referrerPolicy="no-referrer"
-                  onLoad={() => {
-                    setIsIframeLoading(false);
-                    setHasIframeLoaded(true);
-                  }}
-                  className="w-full h-full border-0"
-                />
+                {isSleepPaused ? (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/95 z-20 p-6 text-center gap-4">
+                    <Moon className="w-12 h-12 text-amber-400" />
+                    <h3 className="text-xl font-bold text-white">Sleep Timer Ended</h3>
+                    <p className="text-sm text-zinc-400 max-w-sm">
+                      Playback was paused automatically so you can rest easily.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setIsSleepPaused(false)}
+                      className="px-6 py-2.5 rounded-xl bg-brand-red hover:bg-red-700 text-white text-sm font-bold transition cursor-pointer"
+                    >
+                      Resume Watching
+                    </button>
+                  </div>
+                ) : (
+                  <iframe
+                    key={`${activeServer.id}-${id}-${seasonNumber}-${episodeNumber}`}
+                    tabIndex={0}
+                    src={activeServer.url}
+                    title={title}
+                    allowFullScreen
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write; screen-wake-lock"
+                    referrerPolicy="no-referrer"
+                    onLoad={() => {
+                      setIsIframeLoading(false);
+                      setHasIframeLoaded(true);
+                    }}
+                    className="w-full h-full border-0"
+                  />
+                )}
               </div>
             ) : (
               <VideoPlayer
@@ -431,9 +506,11 @@ export default function WatchClient({
                     </button>
                     <button
                       type="button"
-                      onClick={handleNextEpisode}
+                      onClick={() => {
+                        if (hasNextEpisode) setNextEpCountdown(10);
+                      }}
                       disabled={!hasNextEpisode}
-                      title="Next Episode"
+                      title="Auto-next episode countdown (10s)"
                       className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer bg-zinc-800/80 text-zinc-200 border-white/10 hover:text-white hover:border-white/30 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <span>Next Ep</span>
@@ -441,6 +518,20 @@ export default function WatchClient({
                     </button>
                   </>
                 )}
+
+                <button
+                  type="button"
+                  onClick={cycleSleepTimer}
+                  title="Sleep timer (Off / 15m / 30m / 60m / 90m)"
+                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer ${
+                    sleepSecondsLeft > 0
+                      ? 'bg-amber-400/20 text-amber-300 border-amber-400/40'
+                      : 'bg-zinc-800/80 text-zinc-300 border-white/10 hover:text-white'
+                  }`}
+                >
+                  <Moon className="w-3.5 h-3.5" />
+                  <span>{sleepSecondsLeft > 0 ? formatSleepTimer(sleepSecondsLeft) : 'Sleep'}</span>
+                </button>
 
                 {activeServer?.type === 'embed' && (
                   <button
@@ -550,6 +641,7 @@ export default function WatchClient({
           {mediaType === 'tv' && (
             <div className="w-full lg:w-96 bg-zinc-900/60 p-5 rounded-2xl border border-white/10">
               <EpisodeSelector
+                tvId={id}
                 seasonDetails={seasonDetails}
                 currentSeason={seasonNumber}
                 currentEpisode={episodeNumber}
@@ -575,6 +667,33 @@ export default function WatchClient({
             isLoading={isSimilarLoading}
             mediaType={mediaType}
           />
+        </div>
+      )}
+      {/* Auto-Next Episode Countdown Pill */}
+      {nextEpCountdown !== null && hasNextEpisode && (
+        <div className="fixed bottom-5 right-5 z-[80] rounded-2xl bg-[#111115] border border-amber-400/40 shadow-2xl p-4 flex items-center gap-4 max-w-sm">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Up Next</p>
+            <p className="text-sm font-bold text-white">
+              Episode {episodeNumber + 1} in {nextEpCountdown}s
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleNextEpisode}
+              className="px-3 py-1.5 rounded-lg bg-brand-red hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+            >
+              Play Now
+            </button>
+            <button
+              type="button"
+              onClick={() => setNextEpCountdown(null)}
+              className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       )}
     </div>

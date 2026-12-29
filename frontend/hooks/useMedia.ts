@@ -235,3 +235,40 @@ export function useHistory() {
 
   return { ...query, saveProgress: saveProgressMutation.mutate };
 }
+
+export function useUpcomingMovies(page = 1) {
+  return useQuery({
+    queryKey: ['movies', 'upcoming', page],
+    queryFn: () => api.getUpcomingMovies(page),
+  });
+}
+
+export function useMediaByLanguage(
+  mediaType: 'movie' | 'tv',
+  language: string,
+  extraGenres?: number[],
+  page = 1
+) {
+  return useQuery({
+    queryKey: ['media', 'lang', mediaType, language, extraGenres?.join(',') || '', page],
+    queryFn: () => api.getMediaByLanguage(mediaType, language, extraGenres, page),
+    enabled: Boolean(language),
+    staleTime: 1000 * 60 * 10,
+  });
+}
+
+export function usePersonDetails(personId: number) {
+  return useQuery({
+    queryKey: ['person', personId],
+    queryFn: () => api.getPersonDetails(personId),
+    enabled: Boolean(personId > 0),
+  });
+}
+
+export function usePersonCredits(personId: number) {
+  return useQuery({
+    queryKey: ['person', personId, 'credits'],
+    queryFn: () => api.getPersonCredits(personId),
+    enabled: Boolean(personId > 0),
+  });
+}

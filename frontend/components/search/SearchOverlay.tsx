@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Search as SearchIcon, X } from 'lucide-react';
 import { useSearch } from '../../hooks/useMedia';
+import { VoiceSearchButton } from './VoiceSearchButton';
 import { getTmdbImageUrl, formatReleaseYear } from '../../lib/utils';
 import { Movie, TVShow } from '../../types';
 
@@ -93,6 +94,13 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
             }}
             placeholder="Search movies, series..."
             className="w-full bg-transparent text-sm sm:text-base text-white placeholder-zinc-500 focus:outline-none"
+          />
+          <VoiceSearchButton
+            onResult={(text) => {
+              setQuery(text);
+              setDebouncedQuery(text);
+              setActiveIndex(-1);
+            }}
           />
           {query && (
             <button

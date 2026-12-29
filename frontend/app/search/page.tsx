@@ -6,6 +6,7 @@ import { Search as SearchIcon, X, Film, Tv, Star, Play } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useSearch } from '../../hooks/useMedia';
+import { VoiceSearchButton } from '../../components/search/VoiceSearchButton';
 import { getTmdbImageUrl, formatScore, formatReleaseYear } from '../../lib/utils';
 import { Movie, TVShow } from '../../types';
 
@@ -70,6 +71,13 @@ function SearchPageContent() {
             placeholder="Search movies, series..."
             className="w-full bg-transparent px-3 text-base text-white placeholder-zinc-500 focus:outline-none"
             autoFocus
+          />
+          <VoiceSearchButton
+            onResult={(text) => {
+              setQuery(text);
+              setDebouncedQuery(text);
+              setShowDropdown(true);
+            }}
           />
           {query && (
             <button

@@ -209,7 +209,11 @@ export default function MovieDetailsClient({ id }: { id?: string }) {
             <h3 className="text-xl font-bold text-white mb-6">Top Cast</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {credits.cast.slice(0, 6).map((actor) => (
-                <div key={actor.id} className="flex items-center gap-3 p-2 rounded-xl bg-zinc-900/60 border border-white/5">
+                <Link
+                  key={actor.id}
+                  href={`/person?id=${actor.id}`}
+                  className="flex items-center gap-3 p-2 rounded-xl bg-zinc-900/60 border border-white/5 hover:border-amber-400/40 hover:bg-zinc-900 transition"
+                >
                   <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-800 flex-shrink-0">
                     <Image
                       src={getTmdbImageUrl(actor.profile_path, 'w500')}
@@ -223,7 +227,7 @@ export default function MovieDetailsClient({ id }: { id?: string }) {
                     <h4 className="text-xs font-bold text-white truncate">{actor.name}</h4>
                     <p className="text-[11px] text-zinc-400 truncate">{actor.character}</p>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>

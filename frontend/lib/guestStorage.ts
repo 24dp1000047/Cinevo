@@ -2,6 +2,39 @@ import { WatchHistoryItem, WatchlistItem } from '../types';
 
 const HISTORY_KEY = 'cinevo_guest_history';
 const WATCHLIST_KEY = 'cinevo_guest_watchlist';
+const WATCHED_EPISODES_KEY = 'cinevo_watched_episodes';
+const FAVORITE_SERVERS_KEY = 'cinevo_favorite_servers';
+const TITLE_SERVERS_KEY = 'cinevo_title_servers';
+
+export interface CinevoBackupPayload {
+  version: number;
+  exportedAt: string;
+  history: WatchHistoryItem[];
+  watchlist: WatchlistItem[];
+  watchedEpisodes: Record<string, number[]>;
+  favoriteServers: string[];
+  titleServers: Record<string, string>;
+}
+
+function safeReadJson<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function safeWriteJson(key: string, value: unknown): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota/access errors
+  }
+}
 
 export const guestStorage = {
   getHistory: (): WatchHistoryItem[] => {
@@ -119,5 +152,149 @@ export const guestStorage = {
     if (typeof window === 'undefined') return;
     localStorage.removeItem(HISTORY_KEY);
     localStorage.removeItem(WATCHLIST_KEY);
+    localStorage.removeItem(WATCHED_EPISODES_KEY);
+    localStorage.removeItem(FAVORITE_SERVERS_KEY);
+    localStorage.removeItem(TITLE_SERVERS_KEY);
+  },
+
+  // --- Watched Episodes Tracker (keyed by `${tvId}:S${season}`) ---
+  getWatchedEpisodes: (tvId: number, season: number): number[] => {
+    const all = safeReadJson<Record<string, number[]>>(WATCHED_EPISODES_KEY, {});
+    const list = all[`${tvId}:S${season}`];
+    return Array.isArray(list) ? list : [];
+  },
+
+  toggleEpisodeWatched: (tvId: number, season: number, episode: number): number[] => {
+    const all = safeReadJson<Record<string, number[]>>(WATCHED_EPISODES_KEY, {});
+    const key = `${tvId}:S${season}`;
+    const current = Array.isArray(all[key]) ? [...all[key]] : [];
+    const idx = current.indexOf(episode);
+    if (idx >= 0) {
+      current.splice(idx, 1);
+    } else {
+      current.push(episode);
+      current.sort((a, b) => a - b);
+    }
+    all[key] = current;
+    safeWriteJson(WATCHED_EPISODES_KEY, all);
+    return current;
+  },
+
+  // --- Favorite / Pinned Servers ---
+  getFavoriteServers: (): string[] => {
+    const list = safeReadJson<string[]>(FAVORITE_SERVERS_KEY, []);
+    return Array.isArray(list) ? list : [];
+  },
+
+  toggleFavoriteServer: (serverId: string): string[] => {
+    const current = guestStorage.getFavoriteServers();
+    const idx = current.indexOf(serverId);
+    const next = idx >= 0 ? current.filter((id) => id !== serverId) : [serverId, ...current];
+    safeWriteJson(FAVORITE_SERVERS_KEY, next);
+    return next;
+  },
+
+  // --- Remember Last Server Per Title ---
+  getTitleServer: (mediaType: 'movie' | 'tv', tmdbId: number): string | null => {
+    if (!tmdbId) return null;
+    const map = safeReadJson<Record<string, string>>(TITLE_SERVERS_KEY, {});
+    return map[`${mediaType}:${tmdbId}`] || null;
+  },
+
+  saveTitleServer: (mediaType: 'movie' | 'tv', tmdbId: number, serverId: string): void => {
+    if (!tmdbId || !serverId) return;
+    const map = safeReadJson<Record<string, string>>(TITLE_SERVERS_KEY, {});
+    map[`${mediaType}:${tmdbId}`] = serverId;
+    // Keep map lightweight (max 150 titles)
+    const keys = Object.keys(map);
+    if (keys.length > 150) {
+      delete map[keys[0]];
+    }
+    safeWriteJson(TITLE_SERVERS_KEY, map);
+  },
+
+  // --- Export / Import Backup & Sync Code ---
+  exportBackup: (): CinevoBackupPayload => ({
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    history: guestStorage.getHistory(),
+    watchlist: guestStorage.getWatchlist(),
+    watchedEpisodes: safeReadJson<Record<string, number[]>>(WATCHED_EPISODES_KEY, {}),
+    favoriteServers: guestStorage.getFavoriteServers(),
+    titleServers: safeReadJson<Record<string, string>>(TITLE_SERVERS_KEY, {}),
+  }),
+
+  importBackup: (payload: Partial<CinevoBackupPayload>): { watchlistCount: number; historyCount: number } => {
+    if (!payload || typeof payload !== 'object') {
+      throw new Error('Invalid backup data.');
+    }
+
+    // Merge watchlist (deduped by mediaType + tmdbId)
+    const existingWl = guestStorage.getWatchlist();
+    const wlMap = new Map<string, WatchlistItem>();
+    for (const item of existingWl) {
+      if (item?.tmdbId && item?.mediaType) wlMap.set(`${item.mediaType}:${item.tmdbId}`, item);
+    }
+    if (Array.isArray(payload.watchlist)) {
+      for (const item of payload.watchlist) {
+        if (item?.tmdbId && (item.mediaType === 'movie' || item.mediaType === 'tv')) {
+          wlMap.set(`${item.mediaType}:${item.tmdbId}`, item);
+        }
+      }
+    }
+    const mergedWl = Array.from(wlMap.values()).slice(0, 200);
+    safeWriteJson(WATCHLIST_KEY, mergedWl);
+
+    // Merge history (deduped by mediaType + tmdbId + season + episode)
+    const existingHist = guestStorage.getHistory();
+    const histMap = new Map<string, WatchHistoryItem>();
+    const histKey = (h: WatchHistoryItem) =>
+      `${h.mediaType}:${h.tmdbId}:${h.season || 0}:${h.episode || 0}`;
+    for (const item of existingHist) {
+      if (item?.tmdbId && item?.mediaType) histMap.set(histKey(item), item);
+    }
+    if (Array.isArray(payload.history)) {
+      for (const item of payload.history) {
+        if (item?.tmdbId && (item.mediaType === 'movie' || item.mediaType === 'tv')) {
+          const k = histKey(item);
+          const prev = histMap.get(k);
+          if (!prev || (item.updatedAt || '') > (prev.updatedAt || '')) {
+            histMap.set(k, item);
+          }
+        }
+      }
+    }
+    const mergedHist = Array.from(histMap.values())
+      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+      .slice(0, 50);
+    safeWriteJson(HISTORY_KEY, mergedHist);
+
+    // Merge watched episodes
+    if (payload.watchedEpisodes && typeof payload.watchedEpisodes === 'object') {
+      const existingEps = safeReadJson<Record<string, number[]>>(WATCHED_EPISODES_KEY, {});
+      for (const [k, eps] of Object.entries(payload.watchedEpisodes)) {
+        if (Array.isArray(eps)) {
+          const mergedSet = new Set<number>([...(existingEps[k] || []), ...eps.filter((n) => typeof n === 'number')]);
+          existingEps[k] = Array.from(mergedSet).sort((a, b) => a - b);
+        }
+      }
+      safeWriteJson(WATCHED_EPISODES_KEY, existingEps);
+    }
+
+    // Merge favorite servers
+    if (Array.isArray(payload.favoriteServers)) {
+      const mergedFavs = Array.from(
+        new Set([...guestStorage.getFavoriteServers(), ...payload.favoriteServers.filter((s) => typeof s === 'string')])
+      );
+      safeWriteJson(FAVORITE_SERVERS_KEY, mergedFavs);
+    }
+
+    // Merge title servers
+    if (payload.titleServers && typeof payload.titleServers === 'object') {
+      const existingMap = safeReadJson<Record<string, string>>(TITLE_SERVERS_KEY, {});
+      safeWriteJson(TITLE_SERVERS_KEY, { ...payload.titleServers, ...existingMap });
+    }
+
+    return { watchlistCount: mergedWl.length, historyCount: mergedHist.length };
   },
 };

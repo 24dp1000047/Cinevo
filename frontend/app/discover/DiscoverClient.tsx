@@ -6,6 +6,7 @@ import { Compass, Sparkles, Loader2, Film, RotateCcw } from 'lucide-react';
 import { api, MOVIE_GENRES, TV_GENRES } from '../../lib/api';
 import { DiscoverFilters, Movie, TVShow } from '../../types';
 import { DiscoverFiltersPanel } from '../../components/discover/DiscoverFilters';
+import { MoodPickerModal } from '../../components/discover/MoodPickerModal';
 import { MovieCard } from '../../components/movie-card/MovieCard';
 import { MovieCardSkeleton } from '../../components/ui/Skeleton';
 
@@ -46,6 +47,7 @@ export default function DiscoverClient() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
   const [hasMore, setHasMore] = useState<boolean>(true);
+  const [isPickerOpen, setIsPickerOpen] = useState<boolean>(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   // Check if any filter is customized away from defaults
@@ -191,17 +193,30 @@ export default function DiscoverClient() {
           </div>
         </div>
 
-        {/* Dynamic Filter Pill Badge */}
-        <div className="self-start md:self-auto flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900 border border-white/10 text-xs font-semibold text-zinc-300">
-          <Sparkles className="w-3.5 h-3.5 text-brand-red" />
-          <span className="truncate max-w-[240px] sm:max-w-xs">{filterSummary}</span>
-          {!isLoading && (
-            <span className="px-1.5 py-0.2 rounded-full bg-white/10 text-[10px] text-zinc-400">
-              {items.length}+
-            </span>
-          )}
+        {/* Mood Picker CTA + Dynamic Filter Pill Badge */}
+        <div className="self-start md:self-auto flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setIsPickerOpen(true)}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-brand-red to-red-600 hover:from-red-600 hover:to-red-700 text-white text-xs font-bold shadow-lg shadow-red-900/40 cursor-pointer transition hover:scale-105"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>What Should I Watch?</span>
+          </button>
+
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900 border border-white/10 text-xs font-semibold text-zinc-300">
+            <Sparkles className="w-3.5 h-3.5 text-brand-red" />
+            <span className="truncate max-w-[240px] sm:max-w-xs">{filterSummary}</span>
+            {!isLoading && (
+              <span className="px-1.5 py-0.2 rounded-full bg-white/10 text-[10px] text-zinc-400">
+                {items.length}+
+              </span>
+            )}
+          </div>
         </div>
       </div>
+
+      <MoodPickerModal isOpen={isPickerOpen} onClose={() => setIsPickerOpen(false)} />
 
       {/* Filter Control Studio */}
       <DiscoverFiltersPanel

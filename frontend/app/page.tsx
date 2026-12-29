@@ -14,6 +14,7 @@ import {
   useMoviesByGenre,
   useTVByNetwork,
   useHistory,
+  useMediaByLanguage,
 } from '../hooks/useMedia';
 import { HeroBanner } from '../components/hero/HeroBanner';
 import { MovieRow } from '../components/movie-row/MovieRow';
@@ -227,6 +228,10 @@ export default function HomePage() {
   const { data: actionMovies = [], isLoading: isActionLoading } = useMoviesByGenre(28);
   const { data: scifiMovies = [], isLoading: isScifiLoading } = useMoviesByGenre(878);
   const { data: comedyMovies = [], isLoading: isComedyLoading } = useMoviesByGenre(35);
+  const { data: hindiMovies = [], isLoading: isHindiLoading } = useMediaByLanguage('movie', 'hi');
+  const { data: southMovies = [], isLoading: isSouthLoading } = useMediaByLanguage('movie', 'te');
+  const { data: kdramaShows = [], isLoading: isKdramaLoading } = useMediaByLanguage('tv', 'ko');
+  const { data: animeShows = [], isLoading: isAnimeLoading } = useMediaByLanguage('tv', 'ja', [16]);
   const { data: history = [] } = useHistory();
 
   const heroItem = trending[0] || popularMovies[0];
@@ -609,6 +614,34 @@ export default function HomePage() {
           items={scifiMovies}
           mediaType="movie"
           isLoading={isScifiLoading}
+        />
+
+        <MovieRow
+          title="🇮🇳 Hindi & Bollywood Hits"
+          items={hindiMovies}
+          mediaType="movie"
+          isLoading={isHindiLoading}
+        />
+
+        <MovieRow
+          title="South Indian Blockbusters"
+          items={southMovies}
+          mediaType="movie"
+          isLoading={isSouthLoading}
+        />
+
+        <MovieRow
+          title="K-Drama Favorites"
+          items={kdramaShows}
+          mediaType="tv"
+          isLoading={isKdramaLoading}
+        />
+
+        <MovieRow
+          title="Anime Series"
+          items={animeShows}
+          mediaType="tv"
+          isLoading={isAnimeLoading}
         />
 
         <MovieRow

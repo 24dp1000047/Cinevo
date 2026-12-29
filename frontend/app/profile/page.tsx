@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Bookmark, Clock, Tv, Settings, Trash2, CheckCircle2 } from 'lucide-react';
+import { Bookmark, Clock, Tv, Settings, Trash2, CheckCircle2, Download, Upload, Copy, AlertCircle } from 'lucide-react';
 import { useWatchlist, useHistory } from '../../hooks/useMedia';
 import { guestStorage } from '../../lib/guestStorage';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,6 +12,84 @@ export default function ProfilePage() {
   const { data: history = [] } = useHistory();
   const queryClient = useQueryClient();
   const [clearedMessage, setClearedMessage] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncCode, setSyncCode] = useState('');
+
+  const handleExportJson = () => {
+    try {
+      const payload = guestStorage.exportBackup();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cinevo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setClearedMessage('Backup JSON downloaded.');
+      setSyncError(null);
+      setTimeout(() => setClearedMessage(null), 3000);
+    } catch {
+      setSyncError('Could not export backup.');
+    }
+  };
+
+  const handleCopySyncCode = async () => {
+    try {
+      const payload = guestStorage.exportBackup();
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      setSyncCode(encoded);
+      await navigator.clipboard?.writeText(encoded);
+      setClearedMessage('Sync code copied to clipboard! Paste it on another device to sync.');
+      setSyncError(null);
+      setTimeout(() => setClearedMessage(null), 4000);
+    } catch {
+      setSyncError('Could not generate sync code.');
+    }
+  };
+
+  const handleImportCode = () => {
+    const trimmed = syncCode.trim();
+    if (!trimmed) {
+      setSyncError('Paste a sync code or JSON backup first.');
+      return;
+    }
+    try {
+      const rawJson = trimmed.startsWith('{')
+        ? trimmed
+        : decodeURIComponent(escape(atob(trimmed)));
+      const parsed = JSON.parse(rawJson);
+      const result = guestStorage.importBackup(parsed);
+      queryClient.invalidateQueries({ queryKey: ['watchlist'] });
+      queryClient.invalidateQueries({ queryKey: ['history'] });
+      setClearedMessage(`Synced! ${result.watchlistCount} in My List, ${result.historyCount} in History.`);
+      setSyncError(null);
+      setSyncCode('');
+      setTimeout(() => setClearedMessage(null), 4000);
+    } catch {
+      setSyncError('Invalid sync code or JSON file.');
+    }
+  };
+
+  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        const result = guestStorage.importBackup(parsed);
+        queryClient.invalidateQueries({ queryKey: ['watchlist'] });
+        queryClient.invalidateQueries({ queryKey: ['history'] });
+        setClearedMessage(`Imported! ${result.watchlistCount} in My List, ${result.historyCount} in History.`);
+        setSyncError(null);
+        setTimeout(() => setClearedMessage(null), 4000);
+      } catch {
+        setSyncError('Invalid backup JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   const handleClearHistory = () => {
     if (confirm('Are you sure you want to clear your entire watch history?')) {
@@ -141,6 +219,61 @@ export default function ProfilePage() {
                 English (CC)
               </span>
             </div>
+          </div>
+        </div>
+
+        {/* Backup & Cross-Device Sync (Zero Account Required) */}
+        <div className="p-6 rounded-3xl bg-zinc-900/60 border border-white/10 space-y-4 shadow-xl">
+          <div>
+            <h3 className="text-lg font-bold text-white">Backup &amp; Sync (No Login Needed)</h3>
+            <p className="text-xs text-zinc-400 mt-1">
+              Sync My List, History, watched episodes, pinned servers, and per-title servers between Phone, PC, and Mi TV.
+            </p>
+          </div>
+
+          {syncError && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{syncError}</span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-400" /> Export JSON
+            </button>
+            <button
+              type="button"
+              onClick={handleCopySyncCode}
+              className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5 text-amber-400" /> Copy Sync Code
+            </button>
+            <label className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-xs font-bold text-white flex items-center gap-2 cursor-pointer">
+              <Upload className="w-3.5 h-3.5 text-sky-400" /> Import JSON
+              <input type="file" accept="application/json,.json" onChange={handleImportFile} className="hidden" />
+            </label>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2 pt-2">
+            <input
+              type="text"
+              value={syncCode}
+              onChange={(e) => setSyncCode(e.target.value)}
+              placeholder="Paste sync code or JSON backup here..."
+              className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+            />
+            <button
+              type="button"
+              onClick={handleImportCode}
+              className="px-4 py-2 rounded-xl bg-brand-red hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+            >
+              Import &amp; Merge
+            </button>
           </div>
         </div>
       </div>

@@ -1,0 +1,234 @@
+'use client';
+
+import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
+import { Radio, Search, ArrowLeft, Tv, Download, Loader2 } from 'lucide-react';
+
+interface LiveChannel {
+  id: string;
+  name: string;
+  category: string;
+  language: string;
+  url: string;
+  type: 'hls' | 'youtube';
+}
+
+const CURATED_INDIA_CHANNELS: LiveChannel[] = [
+  { id: 'dd-news', name: 'DD News Live', category: 'News', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UCKwucPzHZ7zCUIf7If-Wo1g&autoplay=1', type: 'youtube' },
+  { id: 'sansad-tv', name: 'Sansad TV', category: 'Public', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UCZ1K98rB5M_p4fE7V04bNRA&autoplay=1', type: 'youtube' },
+  { id: 'aaj-tak', name: 'Aaj Tak Live', category: 'News', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UCt4t-jeY85JegMlZ-E5UWtA&autoplay=1', type: 'youtube' },
+  { id: 'india-today', name: 'India Today', category: 'News', language: 'English', url: 'https://www.youtube.com/embed/live_stream?channel=UCYPvAwZP8pZhSMW8qs7cVCw&autoplay=1', type: 'youtube' },
+  { id: 'ndtv-india', name: 'NDTV India', category: 'News', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UC9CYT9gSNLevX5ey2_6CK0Q&autoplay=1', type: 'youtube' },
+  { id: 'abp-news', name: 'ABP News', category: 'News', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UCRWFSbif-RFENbBrSiez1DA&autoplay=1', type: 'youtube' },
+  { id: 'republic-bharat', name: 'Republic Bharat', category: 'News', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UC7wXt18f2iA3EDXeqAVuKng&autoplay=1', type: 'youtube' },
+  { id: 'wion', name: 'WION World News', category: 'News', language: 'English', url: 'https://www.youtube.com/embed/live_stream?channel=UC_gUM8rL-Lrg6O3adPW9K1g&autoplay=1', type: 'youtube' },
+];
+
+function parseM3U(text: string): LiveChannel[] {
+  const lines = text.split(/\r?\n/);
+  const result: LiveChannel[] = [];
+  let currentName = '';
+  let currentGroup = 'General';
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (line.startsWith('#EXTINF')) {
+      const groupMatch = line.match(/group-title="([^"]+)"/i);
+      currentGroup = groupMatch ? groupMatch[1].split(';')[0].trim() : 'General';
+      const commaIdx = line.lastIndexOf(',');
+      currentName = commaIdx >= 0 ? line.slice(commaIdx + 1).trim() : 'Channel';
+    } else if (line.startsWith('http') && currentName) {
+      if (line.includes('.m3u8')) {
+        result.push({
+          id: `m3u-${result.length}-${currentName.slice(0, 12)}`,
+          name: currentName,
+          category: currentGroup || 'General',
+          language: 'Indian',
+          url: line,
+          type: 'hls',
+        });
+      }
+      currentName = '';
+      if (result.length >= 120) break; // Keep list lightweight
+    }
+  }
+  return result;
+}
+
+export default function LiveTVPage() {
+  const [channels, setChannels] = useState<LiveChannel[]>(CURATED_INDIA_CHANNELS);
+  const [selected, setSelected] = useState<LiveChannel>(CURATED_INDIA_CHANNELS[0]);
+  const [category, setCategory] = useState('All');
+  const [query, setQuery] = useState('');
+  const [loadingM3U, setLoadingM3U] = useState(false);
+  const [loadedM3U, setLoadedM3U] = useState(false);
+  const [m3uError, setM3uError] = useState<string | null>(null);
+
+  const loadIptvOrg = async () => {
+    setLoadingM3U(true);
+    setM3uError(null);
+    try {
+      const res = await fetch('https://iptv-org.github.io/iptv/countries/in.m3u');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      const parsed = parseM3U(text);
+      if (parsed.length === 0) throw new Error('No HLS channels found');
+      setChannels([...CURATED_INDIA_CHANNELS, ...parsed]);
+      setLoadedM3U(true);
+    } catch {
+      setM3uError('Could not load extended IPTV-Org list on this network. Curated live channels still work.');
+    } finally {
+      setLoadingM3U(false);
+    }
+  };
+
+  const categories = useMemo(() => {
+    const set = new Set<string>(['All']);
+    for (const c of channels) set.add(c.category);
+    return Array.from(set).slice(0, 12);
+  }, [channels]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return channels.filter((c) => {
+      if (category !== 'All' && c.category !== category) return false;
+      if (q && !c.name.toLowerCase().includes(q) && !c.language.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [channels, category, query]);
+
+  return (
+    <div className="pt-24 pb-20 px-4 md:px-12 max-w-7xl mx-auto min-h-screen">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white mb-3 transition"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Home</span>
+          </Link>
+          <h1 className="text-3xl font-black text-white flex items-center gap-3">
+            <Radio className="w-7 h-7 text-brand-red" />
+            <span>Indian Live TV</span>
+          </h1>
+          <p className="text-sm text-zinc-400 mt-1">
+            Free-to-air Indian news, public &amp; regional channels.
+          </p>
+        </div>
+
+        {!loadedM3U && (
+          <button
+            type="button"
+            onClick={loadIptvOrg}
+            disabled={loadingM3U}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-xs font-bold text-white transition cursor-pointer disabled:opacity-60"
+          >
+            {loadingM3U ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 text-amber-400" />}
+            <span>{loadingM3U ? 'Loading channels...' : 'Load More Channels (IPTV-Org)'}</span>
+          </button>
+        )}
+      </div>
+
+      {m3uError && (
+        <div className="mb-4 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
+          {m3uError}
+        </div>
+      )}
+
+      {/* Active Player */}
+      <div className="rounded-2xl overflow-hidden bg-black border border-white/10 shadow-2xl mb-6">
+        <div className="relative aspect-video max-h-[65vh] w-full bg-black">
+          {selected.type === 'youtube' ? (
+            <iframe
+              key={selected.id}
+              src={selected.url}
+              title={selected.name}
+              allowFullScreen
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              className="w-full h-full border-0"
+            />
+          ) : (
+            <video
+              key={selected.id}
+              src={selected.url}
+              controls
+              autoPlay
+              playsInline
+              className="w-full h-full bg-black"
+            />
+          )}
+        </div>
+        <div className="px-4 py-3 bg-zinc-950 border-t border-white/10 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse flex-shrink-0" />
+            <span className="text-sm font-bold text-white truncate">{selected.name}</span>
+          </div>
+          <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-zinc-300 font-semibold">
+            {selected.category} • {selected.language}
+          </span>
+        </div>
+      </div>
+
+      {/* Filters & Search */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-5">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter channels..."
+            className="w-full bg-zinc-900 border border-white/10 rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategory(cat)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                category === cat
+                  ? 'bg-brand-red text-white'
+                  : 'bg-zinc-900 text-zinc-300 border border-white/10 hover:bg-zinc-800'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Channel Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        {filtered.map((ch) => {
+          const active = ch.id === selected.id;
+          return (
+            <button
+              key={ch.id}
+              type="button"
+              onClick={() => setSelected(ch)}
+              className={`text-left p-3.5 rounded-xl border transition cursor-pointer flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-amber-400 ${
+                active
+                  ? 'bg-brand-red/20 border-brand-red text-white'
+                  : 'bg-zinc-900/70 border-white/5 hover:border-white/20 text-zinc-200'
+              }`}
+            >
+              <div className="w-9 h-9 rounded-lg bg-zinc-800 flex items-center justify-center flex-shrink-0">
+                <Tv className={`w-4 h-4 ${active ? 'text-brand-red' : 'text-zinc-400'}`} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold truncate">{ch.name}</p>
+                <p className="text-[10px] text-zinc-400 truncate">
+                  {ch.category} • {ch.type === 'youtube' ? 'Live HD' : 'HLS'}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
