@@ -16,14 +16,21 @@ interface LiveChannel {
 }
 
 const CURATED_INDIA_CHANNELS: LiveChannel[] = [
-  { id: 'dd-news', name: 'DD News Live', category: 'News', language: 'Hindi', youtubeChannelId: 'UCKwucPzHZ7zCUIf7If-Wo1g', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCKwucPzHZ7zCUIf7If-Wo1g&autoplay=1', type: 'youtube' },
+  { id: 'dd-news', name: 'DD News Live', category: 'Hindi News', language: 'Hindi', youtubeChannelId: 'UCKwucPzHZ7zCUIf7If-Wo1g', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCKwucPzHZ7zCUIf7If-Wo1g&autoplay=1', type: 'youtube' },
   { id: 'sansad-tv', name: 'Sansad TV', category: 'Public', language: 'Hindi', youtubeChannelId: 'UCZ1K98rB5M_p4fE7V04bNRA', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCZ1K98rB5M_p4fE7V04bNRA&autoplay=1', type: 'youtube' },
-  { id: 'aaj-tak', name: 'Aaj Tak Live', category: 'News', language: 'Hindi', youtubeChannelId: 'UCt4t-jeY85JegMlZ-E5UWtA', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCt4t-jeY85JegMlZ-E5UWtA&autoplay=1', type: 'youtube' },
-  { id: 'india-today', name: 'India Today', category: 'News', language: 'English', youtubeChannelId: 'UCYPvAwZP8pZhSMW8qs7cVCw', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCYPvAwZP8pZhSMW8qs7cVCw&autoplay=1', type: 'youtube' },
-  { id: 'ndtv-india', name: 'NDTV India', category: 'News', language: 'Hindi', youtubeChannelId: 'UC9CYT9gSNLevX5ey2_6CK0Q', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UC9CYT9gSNLevX5ey2_6CK0Q&autoplay=1', type: 'youtube' },
-  { id: 'abp-news', name: 'ABP News', category: 'News', language: 'Hindi', youtubeChannelId: 'UCRWFSbif-RFENbBrSiez1DA', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCRWFSbif-RFENbBrSiez1DA&autoplay=1', type: 'youtube' },
-  { id: 'republic-bharat', name: 'Republic Bharat', category: 'News', language: 'Hindi', youtubeChannelId: 'UC7wXt18f2iA3EDXeqAVuKng', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UC7wXt18f2iA3EDXeqAVuKng&autoplay=1', type: 'youtube' },
-  { id: 'wion', name: 'WION World News', category: 'News', language: 'English', youtubeChannelId: 'UC_gUM8rL-Lrg6O3adPW9K1g', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UC_gUM8rL-Lrg6O3adPW9K1g&autoplay=1', type: 'youtube' },
+  { id: 'aaj-tak', name: 'Aaj Tak Live', category: 'Hindi News', language: 'Hindi', youtubeChannelId: 'UCt4t-jeY85JegMlZ-E5UWtA', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCt4t-jeY85JegMlZ-E5UWtA&autoplay=1', type: 'youtube' },
+  { id: 'abp-news', name: 'ABP News', category: 'Hindi News', language: 'Hindi', youtubeChannelId: 'UCRWFSbif-RFENbBrSiez1DA', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCRWFSbif-RFENbBrSiez1DA&autoplay=1', type: 'youtube' },
+  { id: 'ndtv-india', name: 'NDTV India', category: 'Hindi News', language: 'Hindi', youtubeChannelId: 'UC9CYT9gSNLevX5ey2_6CK0Q', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UC9CYT9gSNLevX5ey2_6CK0Q&autoplay=1', type: 'youtube' },
+  { id: 'india-tv', name: 'India TV', category: 'Hindi News', language: 'Hindi', youtubeChannelId: 'UCttspZesZIDEwwpVIgoZtWQ', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCttspZesZIDEwwpVIgoZtWQ&autoplay=1', type: 'youtube' },
+  { id: 'zee-news', name: 'Zee News', category: 'Hindi News', language: 'Hindi', youtubeChannelId: 'UCIvaYmXn910QMdemBG3v1pQ', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCIvaYmXn910QMdemBG3v1pQ&autoplay=1', type: 'youtube' },
+  { id: 'news18-india', name: 'News18 India', category: 'Hindi News', language: 'Hindi', youtubeChannelId: 'UCPP3etACgdUWvizcES1dJ8Q', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCPP3etACgdUWvizcES1dJ8Q&autoplay=1', type: 'youtube' },
+  { id: 'tv9-bharatvarsh', name: 'TV9 Bharatvarsh', category: 'Hindi News', language: 'Hindi', youtubeChannelId: 'UCOutOIcn_oho8pyVN3Ng-Pg', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCOutOIcn_oho8pyVN3Ng-Pg&autoplay=1', type: 'youtube' },
+  { id: 'republic-bharat', name: 'Republic Bharat', category: 'Hindi News', language: 'Hindi', youtubeChannelId: 'UC7wXt18f2iA3EDXeqAVuKng', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UC7wXt18f2iA3EDXeqAVuKng&autoplay=1', type: 'youtube' },
+  { id: 'news24', name: 'News24', category: 'Hindi News', language: 'Hindi', youtubeChannelId: 'UCuzS3rPQAYqHcLWqOFuY0pw', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCuzS3rPQAYqHcLWqOFuY0pw&autoplay=1', type: 'youtube' },
+  { id: 'cnbc-awaaz', name: 'CNBC Awaaz', category: 'Business', language: 'Hindi', youtubeChannelId: 'UCQIycDaLsBpMKjOCeaKUYVg', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCQIycDaLsBpMKjOCeaKUYVg&autoplay=1', type: 'youtube' },
+  { id: 'zee-business', name: 'Zee Business', category: 'Business', language: 'Hindi', youtubeChannelId: 'UCkXopQ3ubd-rnXnStZqCl2w', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCkXopQ3ubd-rnXnStZqCl2w&autoplay=1', type: 'youtube' },
+  { id: 'india-today', name: 'India Today', category: 'English News', language: 'English', youtubeChannelId: 'UCYPvAwZP8pZhSMW8qs7cVCw', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCYPvAwZP8pZhSMW8qs7cVCw&autoplay=1', type: 'youtube' },
+  { id: 'wion', name: 'WION World News', category: 'English News', language: 'English', youtubeChannelId: 'UC_gUM8rL-Lrg6O3adPW9K1g', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UC_gUM8rL-Lrg6O3adPW9K1g&autoplay=1', type: 'youtube' },
 ];
 
 function parseM3U(text: string): LiveChannel[] {
@@ -178,15 +185,17 @@ export default function LiveTVPage() {
     setLoadingM3U(true);
     setM3uError(null);
     try {
-      const res = await fetch('https://iptv-org.github.io/iptv/countries/in.m3u');
+      const res = await fetch('https://iptv-org.github.io/iptv/languages/hin.m3u');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
-      const parsed = parseM3U(text);
-      if (parsed.length === 0) throw new Error('No HTTPS HLS channels found');
-      setChannels([...CURATED_INDIA_CHANNELS, ...parsed]);
+      const parsed = parseM3U(text).map((ch) => ({ ...ch, language: 'Hindi' }));
+      if (parsed.length === 0) throw new Error('No HTTPS Hindi HLS channels found');
+      const seen = new Set(CURATED_INDIA_CHANNELS.map((c) => c.url));
+      const uniqueExtra = parsed.filter((c) => !seen.has(c.url));
+      setChannels([...CURATED_INDIA_CHANNELS, ...uniqueExtra]);
       setLoadedM3U(true);
     } catch {
-      setM3uError('Could not load extended IPTV-Org list on this network. Curated live channels still work.');
+      setM3uError('Could not load extended Hindi IPTV-Org list on this network. Curated live channels still work.');
     } finally {
       setLoadingM3U(false);
     }
@@ -242,7 +251,7 @@ export default function LiveTVPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-xs font-bold text-white transition cursor-pointer disabled:opacity-60"
           >
             {loadingM3U ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 text-amber-400" />}
-            <span>{loadingM3U ? 'Loading channels...' : 'Load More Channels (IPTV-Org)'}</span>
+            <span>{loadingM3U ? 'Loading Hindi channels...' : 'Load More Hindi Channels (IPTV-Org)'}</span>
           </button>
         )}
       </div>
