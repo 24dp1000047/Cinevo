@@ -261,31 +261,23 @@ export default function HomePage() {
       {/* Continue Watching Section */}
       {history.length > 0 && (
         <div className="px-4 md:px-12 mt-8 mb-4">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-              <span className="w-1.5 h-6 bg-brand-red rounded-full inline-block" />
-              Continue Watching
-            </h2>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => scrollRow(continueRowRef, 'left')}
-                aria-label="Scroll Continue Watching left"
-                className="w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white flex items-center justify-center transition cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollRow(continueRowRef, 'right')}
-                aria-label="Scroll Continue Watching right"
-                className="w-8 h-8 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-white flex items-center justify-center transition cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-          <div ref={continueRowRef} className="flex items-center gap-4 overflow-x-auto no-scrollbar scroll-smooth py-2">
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white mb-4 flex items-center gap-2">
+            <span className="w-1.5 h-6 bg-brand-red rounded-full inline-block" />
+            Continue Watching
+          </h2>
+
+          <div className="relative group/cw">
+            {/* Left Side Floating Arrow */}
+            <button
+              type="button"
+              onClick={() => scrollRow(continueRowRef, 'left')}
+              aria-label="Scroll Continue Watching left"
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-black/75 hover:bg-brand-red border border-white/20 text-white shadow-xl flex items-center justify-center transition cursor-pointer hover:scale-110"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <div ref={continueRowRef} className="flex items-center gap-4 overflow-x-auto no-scrollbar scroll-smooth py-2">
             {history.slice(0, 10).map((item, idx) => {
               const watchUrl =
                 item.mediaType === 'movie'
@@ -330,6 +322,17 @@ export default function HomePage() {
                 </Link>
               );
             })}
+            </div>
+
+            {/* Right Side Floating Arrow */}
+            <button
+              type="button"
+              onClick={() => scrollRow(continueRowRef, 'right')}
+              aria-label="Scroll Continue Watching right"
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-black/75 hover:bg-brand-red border border-white/20 text-white shadow-xl flex items-center justify-center transition cursor-pointer hover:scale-110"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
           </div>
         </div>
       )}

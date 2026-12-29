@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { Radio, Search, ArrowLeft, Tv, Download, Loader2 } from 'lucide-react';
+import Hls from 'hls.js';
+import { Radio, Search, ArrowLeft, Tv, Download, Loader2, ExternalLink, AlertCircle, SkipForward } from 'lucide-react';
 
 interface LiveChannel {
   id: string;
@@ -10,18 +11,19 @@ interface LiveChannel {
   category: string;
   language: string;
   url: string;
+  youtubeChannelId?: string;
   type: 'hls' | 'youtube';
 }
 
 const CURATED_INDIA_CHANNELS: LiveChannel[] = [
-  { id: 'dd-news', name: 'DD News Live', category: 'News', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UCKwucPzHZ7zCUIf7If-Wo1g&autoplay=1', type: 'youtube' },
-  { id: 'sansad-tv', name: 'Sansad TV', category: 'Public', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UCZ1K98rB5M_p4fE7V04bNRA&autoplay=1', type: 'youtube' },
-  { id: 'aaj-tak', name: 'Aaj Tak Live', category: 'News', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UCt4t-jeY85JegMlZ-E5UWtA&autoplay=1', type: 'youtube' },
-  { id: 'india-today', name: 'India Today', category: 'News', language: 'English', url: 'https://www.youtube.com/embed/live_stream?channel=UCYPvAwZP8pZhSMW8qs7cVCw&autoplay=1', type: 'youtube' },
-  { id: 'ndtv-india', name: 'NDTV India', category: 'News', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UC9CYT9gSNLevX5ey2_6CK0Q&autoplay=1', type: 'youtube' },
-  { id: 'abp-news', name: 'ABP News', category: 'News', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UCRWFSbif-RFENbBrSiez1DA&autoplay=1', type: 'youtube' },
-  { id: 'republic-bharat', name: 'Republic Bharat', category: 'News', language: 'Hindi', url: 'https://www.youtube.com/embed/live_stream?channel=UC7wXt18f2iA3EDXeqAVuKng&autoplay=1', type: 'youtube' },
-  { id: 'wion', name: 'WION World News', category: 'News', language: 'English', url: 'https://www.youtube.com/embed/live_stream?channel=UC_gUM8rL-Lrg6O3adPW9K1g&autoplay=1', type: 'youtube' },
+  { id: 'dd-news', name: 'DD News Live', category: 'News', language: 'Hindi', youtubeChannelId: 'UCKwucPzHZ7zCUIf7If-Wo1g', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCKwucPzHZ7zCUIf7If-Wo1g&autoplay=1', type: 'youtube' },
+  { id: 'sansad-tv', name: 'Sansad TV', category: 'Public', language: 'Hindi', youtubeChannelId: 'UCZ1K98rB5M_p4fE7V04bNRA', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCZ1K98rB5M_p4fE7V04bNRA&autoplay=1', type: 'youtube' },
+  { id: 'aaj-tak', name: 'Aaj Tak Live', category: 'News', language: 'Hindi', youtubeChannelId: 'UCt4t-jeY85JegMlZ-E5UWtA', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCt4t-jeY85JegMlZ-E5UWtA&autoplay=1', type: 'youtube' },
+  { id: 'india-today', name: 'India Today', category: 'News', language: 'English', youtubeChannelId: 'UCYPvAwZP8pZhSMW8qs7cVCw', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCYPvAwZP8pZhSMW8qs7cVCw&autoplay=1', type: 'youtube' },
+  { id: 'ndtv-india', name: 'NDTV India', category: 'News', language: 'Hindi', youtubeChannelId: 'UC9CYT9gSNLevX5ey2_6CK0Q', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UC9CYT9gSNLevX5ey2_6CK0Q&autoplay=1', type: 'youtube' },
+  { id: 'abp-news', name: 'ABP News', category: 'News', language: 'Hindi', youtubeChannelId: 'UCRWFSbif-RFENbBrSiez1DA', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCRWFSbif-RFENbBrSiez1DA&autoplay=1', type: 'youtube' },
+  { id: 'republic-bharat', name: 'Republic Bharat', category: 'News', language: 'Hindi', youtubeChannelId: 'UC7wXt18f2iA3EDXeqAVuKng', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UC7wXt18f2iA3EDXeqAVuKng&autoplay=1', type: 'youtube' },
+  { id: 'wion', name: 'WION World News', category: 'News', language: 'English', youtubeChannelId: 'UC_gUM8rL-Lrg6O3adPW9K1g', url: 'https://www.youtube-nocookie.com/embed/live_stream?channel=UC_gUM8rL-Lrg6O3adPW9K1g&autoplay=1', type: 'youtube' },
 ];
 
 function parseM3U(text: string): LiveChannel[] {
@@ -38,7 +40,8 @@ function parseM3U(text: string): LiveChannel[] {
       currentGroup = groupMatch ? groupMatch[1].split(';')[0].trim() : 'General';
       const commaIdx = line.lastIndexOf(',');
       currentName = commaIdx >= 0 ? line.slice(commaIdx + 1).trim() : 'Channel';
-    } else if (line.startsWith('http') && currentName) {
+    } else if (line.startsWith('https://') && currentName) {
+      // Only include HTTPS HLS streams so browsers/WebView do not block mixed HTTP content
       if (line.includes('.m3u8')) {
         result.push({
           id: `m3u-${result.length}-${currentName.slice(0, 12)}`,
@@ -50,10 +53,116 @@ function parseM3U(text: string): LiveChannel[] {
         });
       }
       currentName = '';
-      if (result.length >= 120) break; // Keep list lightweight
+      if (result.length >= 120) break;
+    } else if (line.startsWith('http://')) {
+      // Skip insecure HTTP streams (blocked on HTTPS sites)
+      currentName = '';
     }
   }
   return result;
+}
+
+function HlsLivePlayer({
+  url,
+  title,
+  onNext,
+}: {
+  url: string;
+  title: string;
+  onNext: () => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    setError(null);
+    setLoading(true);
+    let hls: Hls | null = null;
+
+    const handlePlaying = () => setLoading(false);
+    const handleNativeError = () => {
+      setLoading(false);
+      setError('Stream offline, geo-restricted, or blocked by CORS.');
+    };
+
+    video.addEventListener('playing', handlePlaying);
+    video.addEventListener('canplay', handlePlaying);
+
+    if (Hls.isSupported()) {
+      hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: true,
+        maxBufferLength: 15,
+      });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.play().catch(() => {});
+      });
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (!data.fatal) return;
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          hls?.recoverMediaError();
+          return;
+        }
+        setLoading(false);
+        setError('This HLS stream is offline, geo-restricted, or blocked by CORS.');
+        hls?.destroy();
+        hls = null;
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = url;
+      video.addEventListener('error', handleNativeError);
+      video.play().catch(() => {});
+    } else {
+      setLoading(false);
+      setError('HLS playback is not supported in this browser.');
+    }
+
+    return () => {
+      video.removeEventListener('playing', handlePlaying);
+      video.removeEventListener('canplay', handlePlaying);
+      video.removeEventListener('error', handleNativeError);
+      if (hls) {
+        hls.destroy();
+      }
+    };
+  }, [url]);
+
+  return (
+    <div className="relative w-full h-full bg-black">
+      <video
+        ref={videoRef}
+        controls
+        playsInline
+        aria-label={title}
+        className="w-full h-full bg-black"
+      />
+      {loading && !error && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/60 pointer-events-none">
+          <Loader2 className="w-9 h-9 text-brand-red animate-spin" />
+        </div>
+      )}
+      {error && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 text-center p-6 gap-3">
+          <AlertCircle className="w-10 h-10 text-amber-400" />
+          <p className="text-sm font-bold text-white">{title} is unavailable</p>
+          <p className="text-xs text-zinc-400 max-w-sm">{error}</p>
+          <button
+            type="button"
+            onClick={onNext}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-red hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+          >
+            <SkipForward className="w-3.5 h-3.5" /> Try Next Channel
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function LiveTVPage() {
@@ -73,7 +182,7 @@ export default function LiveTVPage() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       const parsed = parseM3U(text);
-      if (parsed.length === 0) throw new Error('No HLS channels found');
+      if (parsed.length === 0) throw new Error('No HTTPS HLS channels found');
       setChannels([...CURATED_INDIA_CHANNELS, ...parsed]);
       setLoadedM3U(true);
     } catch {
@@ -98,6 +207,13 @@ export default function LiveTVPage() {
     });
   }, [channels, category, query]);
 
+  const selectNextChannel = () => {
+    const list = filtered.length > 0 ? filtered : channels;
+    const idx = list.findIndex((c) => c.id === selected.id);
+    const next = list[(idx + 1) % list.length];
+    if (next) setSelected(next);
+  };
+
   return (
     <div className="pt-24 pb-20 px-4 md:px-12 max-w-7xl mx-auto min-h-screen">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
@@ -114,7 +230,7 @@ export default function LiveTVPage() {
             <span>Indian Live TV</span>
           </h1>
           <p className="text-sm text-zinc-400 mt-1">
-            Free-to-air Indian news, public &amp; regional channels.
+            Free-to-air Indian news, public &amp; regional channels (HTTPS HLS powered by hls.js).
           </p>
         </div>
 
@@ -150,24 +266,41 @@ export default function LiveTVPage() {
               className="w-full h-full border-0"
             />
           ) : (
-            <video
+            <HlsLivePlayer
               key={selected.id}
-              src={selected.url}
-              controls
-              autoPlay
-              playsInline
-              className="w-full h-full bg-black"
+              url={selected.url}
+              title={selected.name}
+              onNext={selectNextChannel}
             />
           )}
         </div>
-        <div className="px-4 py-3 bg-zinc-950 border-t border-white/10 flex items-center justify-between gap-2">
+        <div className="px-4 py-3 bg-zinc-950 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse flex-shrink-0" />
             <span className="text-sm font-bold text-white truncate">{selected.name}</span>
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-zinc-300 font-semibold">
+              {selected.category} • {selected.type === 'youtube' ? 'YouTube Live' : 'HLS'}
+            </span>
           </div>
-          <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-zinc-300 font-semibold">
-            {selected.category} • {selected.language}
-          </span>
+          <div className="flex items-center gap-2">
+            {selected.youtubeChannelId && (
+              <a
+                href={`https://www.youtube.com/channel/${selected.youtubeChannelId}/live`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold"
+              >
+                <ExternalLink className="w-3 h-3" /> Open on YouTube
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={selectNextChannel}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-brand-red text-white text-[11px] font-bold cursor-pointer"
+            >
+              <SkipForward className="w-3 h-3" /> Next
+            </button>
+          </div>
         </div>
       </div>
 
