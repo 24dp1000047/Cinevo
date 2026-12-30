@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { Play, Plus, Check, Star, Clock, Calendar, ArrowLeft, Film } from 'lucide-react';
-import { useMovieDetails, useMovieCredits, useSimilarMovies, useWatchlist } from '../../../hooks/useMedia';
+import { useMovieDetails, useMovieCredits, useSimilarMovies, useWatchlist, useCollection } from '../../../hooks/useMedia';
 import { getTmdbImageUrl, formatMinutes, formatReleaseYear, formatScore } from '../../../lib/utils';
 import { MovieCard } from '../../../components/movie-card/MovieCard';
 import { Skeleton } from '../../../components/ui/Skeleton';
@@ -44,6 +44,8 @@ export default function MovieDetailsClient({ id }: { id?: string }) {
   const { data: movie, isLoading: isMovieLoading } = useMovieDetails(movieId);
   const { data: credits } = useMovieCredits(movieId);
   const { data: similar = [] } = useSimilarMovies(movieId);
+  const collectionId = (movie as any)?.belongs_to_collection?.id;
+  const { data: collection } = useCollection(collectionId);
   const { data: watchlist = [], toggleWatchlist } = useWatchlist();
 
   if (isMovieLoading) {
@@ -211,6 +213,25 @@ export default function MovieDetailsClient({ id }: { id?: string }) {
           title={movie.title}
           posterPath={movie.poster_path}
         />
+
+        {/* All Parts in Franchise Collection (Chronological Order) */}
+        {collection && collection.parts.length > 1 && (
+          <div className="mt-12 pt-8 border-t border-white/10">
+            <h3 className="text-xl font-bold text-white mb-6">
+              {collection.name} — All Parts
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+              {collection.parts.map((part) => (
+                <MovieCard
+                  key={part.id}
+                  item={part}
+                  mediaType="movie"
+                  className="w-full"
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Cast Section */}
         {credits && credits.cast && credits.cast.length > 0 && (

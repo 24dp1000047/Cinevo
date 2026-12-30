@@ -78,6 +78,15 @@ export function useSimilarTV(id: number) {
   });
 }
 
+export function useCollection(collectionId?: number) {
+  return useQuery({
+    queryKey: ['collection', collectionId],
+    queryFn: () => api.getCollection(collectionId || 0),
+    enabled: Boolean(collectionId && collectionId > 0),
+    staleTime: 1000 * 60 * 30,
+  });
+}
+
 export function usePopularTV(page = 1) {
   return useQuery({
     queryKey: ['tv', 'popular', page],

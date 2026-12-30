@@ -709,6 +709,26 @@ export const api = {
       return [];
     }
   },
+  getCollection: async (
+    collectionId: number
+  ): Promise<{ id: number; name: string; parts: Movie[] } | null> => {
+    if (!collectionId) return null;
+    try {
+      const res = await tmdbClient.get(`/collection/${collectionId}`);
+      const parts: Movie[] = (res.data?.parts || [])
+        .map((p: any) => ({ ...p, media_type: 'movie' as const }))
+        .sort((a: Movie, b: Movie) =>
+          (a.release_date || '9999-12-31').localeCompare(b.release_date || '9999-12-31')
+        );
+      return {
+        id: res.data.id,
+        name: res.data.name || 'Collection',
+        parts,
+      };
+    } catch {
+      return null;
+    }
+  },
   getMoviesByGenre: async (genreId: number, page = 1): Promise<Movie[]> => {
     try {
       const res = await tmdbClient.get('/discover/movie', {

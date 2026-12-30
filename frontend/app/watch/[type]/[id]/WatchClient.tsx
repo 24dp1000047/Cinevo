@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter, useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Maximize, Maximize2, Minimize, Minimize2, Moon, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
-import { usePlayback, useMovieDetails, useTVDetails, useTVSeason, useHistory, useSimilarMovies, useSimilarTV } from '../../../../hooks/useMedia';
+import { usePlayback, useMovieDetails, useTVDetails, useTVSeason, useHistory, useSimilarMovies, useSimilarTV, useCollection } from '../../../../hooks/useMedia';
 import { VideoPlayer } from '../../../../components/player/VideoPlayer';
 import { EpisodeSelector } from '../../../../components/player/EpisodeSelector';
 import { ServerSelector } from '../../../../components/player/ServerSelector';
@@ -70,6 +70,8 @@ export default function WatchClient({
   const { data: movie } = useMovieDetails(mediaType === 'movie' ? id : 0);
   const { data: tv } = useTVDetails(mediaType === 'tv' ? id : 0);
   const { data: seasonDetails } = useTVSeason(mediaType === 'tv' ? id : 0, seasonNumber);
+  const collectionId = mediaType === 'movie' ? (movie as any)?.belongs_to_collection?.id : undefined;
+  const { data: collection } = useCollection(collectionId);
   const { data: similarMovies = [], isLoading: isSimilarMoviesLoading } = useSimilarMovies(mediaType === 'movie' ? id : 0);
   const { data: similarTV = [], isLoading: isSimilarTVLoading } = useSimilarTV(mediaType === 'tv' ? id : 0);
   const similarItems = mediaType === 'movie' ? similarMovies : similarTV;
@@ -354,7 +356,7 @@ export default function WatchClient({
   const backUrl = mediaType === 'movie' ? `/movie/${id}` : `/tv/${id}`;
 
   return (
-    <div className={`min-h-screen flex flex-col pt-16 md:pt-6 pb-20 transition-colors duration-300 ${isTheaterMode ? 'bg-[#030305]' : 'bg-[#070709]'}`}>
+    <div className={`min-h-screen flex flex-col pt-20 md:pt-20 pb-20 transition-colors duration-300 ${isTheaterMode ? 'bg-[#030305]' : 'bg-[#070709]'}`}>
       {/* Main Cinema Player Container */}
       <div className={`w-full mx-auto transition-all duration-300 ${isTheaterMode ? 'max-w-none px-0 md:px-3' : 'max-w-7xl px-0 md:px-6'}`}>
         {isStreamLoading ? (
@@ -693,6 +695,17 @@ export default function WatchClient({
           )}
         </div>
       </div>
+
+      {/* Franchise Collection Parts (Chronological Order) */}
+      {mediaType === 'movie' && collection && collection.parts.length > 1 && (
+        <div className={`w-full max-w-7xl mx-auto pb-4 transition-opacity duration-300 ${isTheaterMode ? 'opacity-35 hover:opacity-100' : ''}`}>
+          <MovieRow
+            title={`${collection.name} — All Parts`}
+            items={collection.parts}
+            mediaType="movie"
+          />
+        </div>
+      )}
 
       {/* Similar Titles Suggestions Below Player */}
       {(isSimilarLoading || similarItems.length > 0) && (
