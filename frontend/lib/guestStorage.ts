@@ -8,14 +8,34 @@ const TITLE_SERVERS_KEY = 'cinevo_title_servers';
 const USER_RATINGS_KEY = 'cinevo_user_ratings';
 const ACCENT_THEME_KEY = 'cinevo_accent_theme';
 
-export type AccentThemeId = 'red' | 'amber' | 'blue' | 'emerald' | 'purple';
+export type AccentThemeId =
+  | 'red'
+  | 'amber'
+  | 'cyan'
+  | 'purple'
+  | 'emerald'
+  | 'pink'
+  | 'orange'
+  | 'ice';
 
-export const ACCENT_THEMES: Record<AccentThemeId, { name: string; hex: string; rgb: string }> = {
-  red: { name: 'Cinema Red', hex: '#e50914', rgb: '229 9 20' },
-  amber: { name: 'Cyber Amber', hex: '#f59e0b', rgb: '245 158 11' },
-  blue: { name: 'Ocean Blue', hex: '#3b82f6', rgb: '59 130 246' },
-  emerald: { name: 'Emerald', hex: '#10b981', rgb: '16 185 129' },
-  purple: { name: 'Midnight Purple', hex: '#8b5cf6', rgb: '139 92 246' },
+export interface AccentThemeDef {
+  name: string;
+  tagline: string;
+  hex: string;
+  hexTo: string;
+  rgb: string;
+  bg: string;
+}
+
+export const ACCENT_THEMES: Record<AccentThemeId, AccentThemeDef> = {
+  red: { name: 'Cinema Red', tagline: 'Classic bold theater vibe', hex: '#e50914', hexTo: '#b91c1c', rgb: '229 9 20', bg: '#09090b' },
+  amber: { name: 'Cyber Amber', tagline: 'Warm gold & dark obsidian', hex: '#f59e0b', hexTo: '#d97706', rgb: '245 158 11', bg: '#0c0a06' },
+  cyan: { name: 'Neon Cyan', tagline: 'Electric futuristic glow', hex: '#06b6d4', hexTo: '#0284c7', rgb: '6 182 212', bg: '#050b10' },
+  purple: { name: 'Royal Violet', tagline: 'Midnight velvet purple', hex: '#8b5cf6', hexTo: '#6d28d9', rgb: '139 92 246', bg: '#090611' },
+  emerald: { name: 'Emerald Pulse', tagline: 'Fresh neon green contrast', hex: '#10b981', hexTo: '#047857', rgb: '16 185 129', bg: '#050c09' },
+  pink: { name: 'Sakura Pink', tagline: 'Vibrant rose & plum', hex: '#ec4899', hexTo: '#be185d', rgb: '236 72 153', bg: '#0e060b' },
+  orange: { name: 'Solar Orange', tagline: 'Sunset flame accents', hex: '#f97316', hexTo: '#c2410c', rgb: '249 115 22', bg: '#0d0705' },
+  ice: { name: 'Arctic Ice', tagline: 'Crisp electric sky blue', hex: '#38bdf8', hexTo: '#2563eb', rgb: '56 189 248', bg: '#050912' },
 };
 
 export interface UserRatingItem {
@@ -353,8 +373,11 @@ export const guestStorage = {
     } catch {
       // Ignore storage error
     }
-    document.documentElement.style.setProperty('--brand-red', def.hex);
-    document.documentElement.style.setProperty('--brand-red-rgb', def.rgb);
+    const root = document.documentElement.style;
+    root.setProperty('--brand-red', def.hex);
+    root.setProperty('--brand-accent-to', def.hexTo);
+    root.setProperty('--brand-red-rgb', def.rgb);
+    root.setProperty('--background', def.bg);
   },
 
   // --- Personal Ratings & Notes ---

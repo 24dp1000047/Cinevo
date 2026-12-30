@@ -198,12 +198,17 @@ export default function ProfilePage() {
 
         {/* Accent Color Themes */}
         <div className="p-6 rounded-3xl bg-zinc-900/60 border border-white/10 space-y-4 shadow-xl">
-          <h3 className="text-lg font-bold text-white flex items-center gap-2">
-            <Palette className="w-5 h-5 text-brand-red" />
-            <span>Accent Color Theme</span>
-          </h3>
-          <div className="flex flex-wrap gap-2.5">
-            {(Object.entries(ACCENT_THEMES) as [AccentThemeId, { name: string; hex: string; rgb: string }][]).map(
+          <div>
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <Palette className="w-5 h-5 text-brand-red" />
+              <span>Color Theme (Buttons, Highlights &amp; Background)</span>
+            </h3>
+            <p className="text-xs text-zinc-400 mt-1">
+              Instantly changes accent buttons, gradient pills, active indicators, ambient glow, and backdrop tone.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {(Object.entries(ACCENT_THEMES) as [AccentThemeId, (typeof ACCENT_THEMES)[AccentThemeId]][]).map(
               ([id, theme]) => {
                 const selected = id === activeTheme;
                 return (
@@ -211,14 +216,26 @@ export default function ProfilePage() {
                     key={id}
                     type="button"
                     onClick={() => handleThemeChange(id)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                    className={`group text-left p-3 rounded-2xl border transition cursor-pointer flex flex-col gap-2.5 ${
                       selected
-                        ? 'bg-white text-black border-white shadow-lg'
-                        : 'bg-zinc-950 text-zinc-300 border-white/10 hover:border-white/30'
+                        ? 'bg-zinc-800 border-white ring-2 ring-white/40 shadow-xl'
+                        : 'bg-zinc-950/90 border-white/10 hover:border-white/30'
                     }`}
                   >
-                    <span className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: theme.hex }} />
-                    <span>{theme.name}</span>
+                    <div
+                      className="w-full h-9 rounded-xl flex items-center justify-center shadow-md"
+                      style={{
+                        background: `linear-gradient(135deg, ${theme.hex}, ${theme.hexTo})`,
+                      }}
+                    >
+                      <span className="text-[10px] font-black uppercase tracking-wider text-white drop-shadow">
+                        {selected ? 'Active' : 'Preview'}
+                      </span>
+                    </div>
+                    <div>
+                      <p className="text-xs font-extrabold text-white leading-tight">{theme.name}</p>
+                      <p className="text-[10px] text-zinc-400 truncate mt-0.5">{theme.tagline}</p>
+                    </div>
                   </button>
                 );
               }

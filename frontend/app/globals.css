@@ -7,6 +7,31 @@
   --foreground: #f4f4f5;
   --brand-red-rgb: 229 9 20;
   --brand-red: #e50914;
+  --brand-accent-to: #b91c1c;
+}
+
+/* Make gradient accent buttons automatically follow the selected theme */
+.from-brand-red {
+  --tw-gradient-from: var(--brand-red) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: var(--brand-accent-to) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+.to-red-600,
+.to-red-500,
+.to-red-700 {
+  --tw-gradient-to: var(--brand-accent-to) var(--tw-gradient-to-position) !important;
+}
+
+.shadow-red-900\/40,
+.shadow-red-900\/30 {
+  --tw-shadow-color: rgb(var(--brand-red-rgb) / 0.35) !important;
+}
+
+.ring-red-400\/50,
+.ring-red-400\/40,
+.ring-red-400\/30 {
+  --tw-ring-color: rgb(var(--brand-red-rgb) / 0.45) !important;
 }
 
 html {
