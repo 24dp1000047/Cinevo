@@ -3,7 +3,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Play, Flame, Sparkles, ChevronDown, ChevronLeft, ChevronRight, Check, Layers, Rocket, Trophy, Skull } from 'lucide-react';
+import { Play, Flame, Sparkles, ChevronDown, ChevronLeft, ChevronRight, Check, Layers, Rocket, Trophy, Skull, X } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { guestStorage } from '../lib/guestStorage';
+import { TopTenRow } from '../components/movie-row/TopTenRow';
 import {
   useTrendingAll,
   usePopularMovies,
@@ -234,6 +237,25 @@ export default function HomePage() {
   const { data: animeShows = [], isLoading: isAnimeLoading } = useMediaByLanguage('tv', 'ja', [16]);
   const { data: history = [] } = useHistory();
   const continueRowRef = useRef<HTMLDivElement>(null);
+  const queryClient = useQueryClient();
+
+  const handleRemoveContinueItem = (
+    e: React.MouseEvent,
+    tmdbId: number,
+    mediaType: 'movie' | 'tv',
+    season?: number | null,
+    episode?: number | null
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    guestStorage.removeHistoryItem(tmdbId, mediaType, season, episode);
+    queryClient.invalidateQueries({ queryKey: ['history'] });
+  };
+
+  const handleClearContinue = () => {
+    guestStorage.clearHistory();
+    queryClient.invalidateQueries({ queryKey: ['history'] });
+  };
 
   const heroItem = trending[0] || popularMovies[0];
   const moodItems = selectedMood.genreId === 0 ? trending : moodGenreMovies;
@@ -261,10 +283,19 @@ export default function HomePage() {
       {/* Continue Watching Section */}
       {history.length > 0 && (
         <div className="px-4 md:px-12 mt-8 mb-4">
-          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white mb-4 flex items-center gap-2">
-            <span className="w-1.5 h-6 bg-brand-red rounded-full inline-block" />
-            Continue Watching
-          </h2>
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+              <span className="w-1.5 h-6 bg-brand-red rounded-full inline-block" />
+              Continue Watching
+            </h2>
+            <button
+              type="button"
+              onClick={handleClearContinue}
+              className="text-xs font-semibold text-zinc-400 hover:text-brand-red transition cursor-pointer"
+            >
+              Clear All
+            </button>
+          </div>
 
           <div className="relative group/cw">
             {/* Left Side Floating Arrow */}
@@ -286,40 +317,55 @@ export default function HomePage() {
               const percent = Math.min(100, Math.round((item.progress / (item.duration || 1)) * 100));
 
               return (
-                <Link
+                <div
                   key={`${item.tmdbId}-${item.mediaType}-${idx}`}
-                  href={watchUrl}
-                  data-tv-card="true"
-                  className="group relative flex-shrink-0 w-64 rounded-xl overflow-hidden bg-zinc-900 border border-white/5 hover:border-brand-red/50 focus:outline-none focus:ring-2 focus:ring-amber-400 transition duration-300 block cursor-pointer"
+                  className="relative flex-shrink-0 w-64"
                 >
-                  <div className="block relative aspect-video w-full bg-zinc-800">
-                    <FallbackImage
-                      path={item.posterPath}
-                      tmdbSize="w500"
-                      alt={item.title}
-                      fill
-                      sizes="256px"
-                      className="object-cover group-hover:scale-105 transition duration-500"
-                    />
-                    <div className="absolute inset-0 bg-black/25 group-hover:bg-black/45 flex items-center justify-center transition">
-                      <div className="w-11 h-11 rounded-full bg-brand-red/90 group-hover:bg-brand-red text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition">
-                        <Play className="w-5 h-5 fill-current ml-0.5" />
+                  <button
+                    type="button"
+                    onClick={(e) =>
+                      handleRemoveContinueItem(e, item.tmdbId, item.mediaType, item.season, item.episode)
+                    }
+                    title="Remove from Continue Watching"
+                    aria-label={`Remove ${item.title}`}
+                    className="absolute top-2 right-2 z-20 w-6 h-6 rounded-full bg-black/80 hover:bg-brand-red border border-white/20 text-zinc-200 hover:text-white flex items-center justify-center transition cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                  <Link
+                    href={watchUrl}
+                    data-tv-card="true"
+                    className="group relative w-full rounded-xl overflow-hidden bg-zinc-900 border border-white/5 hover:border-brand-red/50 focus:outline-none focus:ring-2 focus:ring-amber-400 transition duration-300 block cursor-pointer"
+                  >
+                    <div className="block relative aspect-video w-full bg-zinc-800">
+                      <FallbackImage
+                        path={item.posterPath}
+                        tmdbSize="w500"
+                        alt={item.title}
+                        fill
+                        sizes="256px"
+                        className="object-cover group-hover:scale-105 transition duration-500"
+                      />
+                      <div className="absolute inset-0 bg-black/25 group-hover:bg-black/45 flex items-center justify-center transition">
+                        <div className="w-11 h-11 rounded-full bg-brand-red/90 group-hover:bg-brand-red text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition">
+                          <Play className="w-5 h-5 fill-current ml-0.5" />
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="w-full bg-zinc-800 h-1">
-                    <div className="bg-brand-red h-full" style={{ width: `${percent}%` }} />
-                  </div>
+                    <div className="w-full bg-zinc-800 h-1">
+                      <div className="bg-brand-red h-full" style={{ width: `${percent}%` }} />
+                    </div>
 
-                  <div className="p-3">
-                    <h4 className="text-sm font-semibold text-white truncate">{item.title}</h4>
-                    <p className="text-xs text-zinc-400 mt-0.5">
-                      {item.mediaType === 'tv' ? `S${item.season || 1} E${item.episode || 1} • ` : ''}
-                      {percent}% watched
-                    </p>
-                  </div>
-                </Link>
+                    <div className="p-3">
+                      <h4 className="text-sm font-semibold text-white truncate">{item.title}</h4>
+                      <p className="text-xs text-zinc-400 mt-0.5">
+                        {item.mediaType === 'tv' ? `S${item.season || 1} E${item.episode || 1} • ` : ''}
+                        {percent}% watched
+                      </p>
+                    </div>
+                  </Link>
+                </div>
               );
             })}
             </div>
@@ -641,6 +687,38 @@ export default function HomePage() {
           mediaType="movie"
           isLoading={isScifiLoading}
         />
+
+        {/* Top 10 Today Ranked Row */}
+        {trending.length > 0 && <TopTenRow items={trending} />}
+
+        {/* Movie Collections / Franchise Hubs */}
+        <section className="px-4 md:px-12 py-2">
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white mb-4 flex items-center gap-2">
+            <Layers className="w-5 h-5 text-brand-red" />
+            <span>Franchise Collections</span>
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+            {[
+              { name: 'Avengers / MCU', q: 'Avengers', grad: 'from-red-600/30 to-zinc-900' },
+              { name: 'Batman / DC', q: 'Batman', grad: 'from-amber-500/25 to-zinc-900' },
+              { name: 'Harry Potter', q: 'Harry Potter', grad: 'from-indigo-500/30 to-zinc-900' },
+              { name: 'John Wick', q: 'John Wick', grad: 'from-zinc-600/40 to-zinc-900' },
+              { name: 'Fast & Furious', q: 'Fast & Furious', grad: 'from-orange-500/30 to-zinc-900' },
+              { name: 'Dune Saga', q: 'Dune', grad: 'from-yellow-600/25 to-zinc-900' },
+            ].map((col) => (
+              <Link
+                key={col.name}
+                href={`/search?q=${encodeURIComponent(col.q)}`}
+                data-tv-card="true"
+                className={`p-4 rounded-2xl bg-gradient-to-br ${col.grad} border border-white/10 hover:border-brand-red/60 transition text-center flex items-center justify-center min-h-[72px]`}
+              >
+                <span className="text-xs sm:text-sm font-extrabold text-white tracking-tight">
+                  {col.name}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         <MovieRow
           title="🇮🇳 Hindi & Bollywood Hits"

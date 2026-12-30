@@ -10,6 +10,7 @@ import { getTmdbImageUrl, formatReleaseYear, formatScore } from '../../../lib/ut
 import { EpisodeSelector } from '../../../components/player/EpisodeSelector';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { TrailerModal } from '../../../components/trailer/TrailerModal';
+import { RatingWidget } from '../../../components/ui/RatingWidget';
 
 export default function TVDetailsClient({ id }: { id?: string }) {
   const clientParams = useParams();
@@ -215,6 +216,14 @@ export default function TVDetailsClient({ id }: { id?: string }) {
             }}
           />
         </div>
+
+        {/* Personal Rating & Note */}
+        <RatingWidget
+          mediaType="tv"
+          tmdbId={tv.id}
+          title={tv.name}
+          posterPath={tv.poster_path}
+        />
 
         {/* Cast Section */}
         {credits && credits.cast && credits.cast.length > 0 && (

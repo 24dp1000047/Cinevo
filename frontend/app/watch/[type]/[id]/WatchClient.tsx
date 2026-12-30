@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter, useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Maximize, Maximize2, Minimize, Minimize2, Moon, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Maximize, Maximize2, Minimize, Minimize2, Moon, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
 import { usePlayback, useMovieDetails, useTVDetails, useTVSeason, useHistory, useSimilarMovies, useSimilarTV } from '../../../../hooks/useMedia';
 import { VideoPlayer } from '../../../../components/player/VideoPlayer';
 import { EpisodeSelector } from '../../../../components/player/EpisodeSelector';
@@ -102,6 +102,7 @@ export default function WatchClient({
   const [sleepSecondsLeft, setSleepSecondsLeft] = useState<number>(0);
   const [isSleepPaused, setIsSleepPaused] = useState<boolean>(false);
   const [nextEpCountdown, setNextEpCountdown] = useState<number | null>(null);
+  const [copiedShare, setCopiedShare] = useState<boolean>(false);
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const exitFullscreenBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -141,6 +142,21 @@ export default function WatchClient({
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return `${m}:${String(s).padStart(2, '0')}`;
+  };
+
+  const handleShareWatchLink = async () => {
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cinevo-1rf.pages.dev';
+      const url =
+        mediaType === 'tv'
+          ? `${origin}/watch/tv/${id}?season=${seasonNumber}&episode=${episodeNumber}`
+          : `${origin}/watch/movie/${id}`;
+      await navigator.clipboard?.writeText(url);
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2500);
+    } catch {
+      // Ignore clipboard failure
+    }
   };
 
   useEffect(() => {
@@ -362,7 +378,16 @@ export default function WatchClient({
             </Link>
           </div>
         ) : (
-          <div className="w-full md:rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-black relative">
+          <div className="relative">
+            {/* Subtle Ambient Glow Behind Player (pure CSS, zero JS overhead) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden md:block absolute -inset-4 rounded-3xl opacity-35 blur-3xl -z-0"
+              style={{
+                background: 'radial-gradient(circle at 50% 50%, var(--brand-red) 0%, transparent 70%)',
+              }}
+            />
+            <div className="w-full md:rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-black relative z-10">
             {/* Embed Player vs Native HLS Player */}
             {activeServer && activeServer.type === 'embed' ? (
               <div
@@ -475,6 +500,7 @@ export default function WatchClient({
                 hasNextEpisode={hasNextEpisode}
               />
             )}
+            </div>
           </div>
         )}
 
@@ -531,6 +557,16 @@ export default function WatchClient({
                 >
                   <Moon className="w-3.5 h-3.5" />
                   <span>{sleepSecondsLeft > 0 ? formatSleepTimer(sleepSecondsLeft) : 'Sleep'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleShareWatchLink}
+                  title="Copy Watch Party share link"
+                  className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer bg-zinc-800/80 text-zinc-300 border-white/10 hover:text-white"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>{copiedShare ? 'Copied!' : 'Share'}</span>
                 </button>
 
                 {activeServer?.type === 'embed' && (

@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Bookmark, Clock, Tv, Settings, Trash2, CheckCircle2, Download, Upload, Copy, AlertCircle } from 'lucide-react';
+import { Bookmark, Clock, Tv, Settings, Trash2, CheckCircle2, Download, Upload, Copy, AlertCircle, Palette, Star } from 'lucide-react';
 import { useWatchlist, useHistory } from '../../hooks/useMedia';
-import { guestStorage } from '../../lib/guestStorage';
+import { ACCENT_THEMES, AccentThemeId, guestStorage, UserRatingItem } from '../../lib/guestStorage';
 import { useQueryClient } from '@tanstack/react-query';
 
 export default function ProfilePage() {
@@ -14,6 +14,20 @@ export default function ProfilePage() {
   const [clearedMessage, setClearedMessage] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [syncCode, setSyncCode] = useState('');
+  const [activeTheme, setActiveTheme] = useState<AccentThemeId>('red');
+  const [ratings, setRatings] = useState<UserRatingItem[]>([]);
+
+  useEffect(() => {
+    setActiveTheme(guestStorage.getAccentTheme());
+    setRatings(guestStorage.getAllUserRatings());
+  }, []);
+
+  const handleThemeChange = (id: AccentThemeId) => {
+    guestStorage.saveAccentTheme(id);
+    setActiveTheme(id);
+    setClearedMessage(`Theme switched to ${ACCENT_THEMES[id].name}.`);
+    setTimeout(() => setClearedMessage(null), 2500);
+  };
 
   const handleExportJson = () => {
     try {
@@ -181,6 +195,63 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+
+        {/* Accent Color Themes */}
+        <div className="p-6 rounded-3xl bg-zinc-900/60 border border-white/10 space-y-4 shadow-xl">
+          <h3 className="text-lg font-bold text-white flex items-center gap-2">
+            <Palette className="w-5 h-5 text-brand-red" />
+            <span>Accent Color Theme</span>
+          </h3>
+          <div className="flex flex-wrap gap-2.5">
+            {(Object.entries(ACCENT_THEMES) as [AccentThemeId, { name: string; hex: string; rgb: string }][]).map(
+              ([id, theme]) => {
+                const selected = id === activeTheme;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => handleThemeChange(id)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                      selected
+                        ? 'bg-white text-black border-white shadow-lg'
+                        : 'bg-zinc-950 text-zinc-300 border-white/10 hover:border-white/30'
+                    }`}
+                  >
+                    <span className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: theme.hex }} />
+                    <span>{theme.name}</span>
+                  </button>
+                );
+              }
+            )}
+          </div>
+        </div>
+
+        {/* Your Rated Titles */}
+        {ratings.length > 0 && (
+          <div className="p-6 rounded-3xl bg-zinc-900/60 border border-white/10 space-y-3 shadow-xl">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
+              <span>Your Ratings ({ratings.length})</span>
+            </h3>
+            <div className="space-y-2">
+              {ratings.slice(0, 10).map((r) => (
+                <Link
+                  key={`${r.mediaType}-${r.tmdbId}`}
+                  href={`/${r.mediaType}/${r.tmdbId}`}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 border border-white/5 hover:border-amber-400/40 transition"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white truncate">{r.title}</p>
+                    {r.note && <p className="text-xs text-zinc-400 truncate mt-0.5">{r.note}</p>}
+                  </div>
+                  <span className="flex items-center gap-1 text-amber-400 text-xs font-bold flex-shrink-0">
+                    <Star className="w-3.5 h-3.5 fill-amber-400" /> {r.stars}/5
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Playback Settings */}
         <div className="p-6 rounded-3xl bg-zinc-900/60 border border-white/10 space-y-4 shadow-xl">

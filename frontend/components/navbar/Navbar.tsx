@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Home,
   Search,
@@ -18,15 +18,26 @@ import {
   X,
   Clock,
   Calendar,
+  Shuffle,
 } from 'lucide-react';
 import { SearchOverlay } from '../search/SearchOverlay';
 import { WhatsNewModal } from './WhatsNewModal';
 import { LATEST_UPDATE_ID } from '../../lib/changelog';
-import { useWatchlist } from '../../hooks/useMedia';
+import { useWatchlist, useTrendingAll } from '../../hooks/useMedia';
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { data: watchlist = [] } = useWatchlist();
+  const { data: trendingPool = [] } = useTrendingAll();
+
+  const handleSurpriseMe = () => {
+    if (!trendingPool.length) return;
+    const pick = trendingPool[Math.floor(Math.random() * trendingPool.length)];
+    const type = (pick as any).media_type || ((pick as any).title ? 'movie' : 'tv');
+    setIsMobileMenuOpen(false);
+    router.push(`/${type}/${pick.id}`);
+  };
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
   const [hasUnreadUpdate, setHasUnreadUpdate] = useState(false);
@@ -134,6 +145,17 @@ export function Navbar() {
             className="w-9 h-9 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
           >
             <Search className="w-4 h-4" />
+          </button>
+
+          {/* Surprise Me Random Picker */}
+          <button
+            type="button"
+            onClick={handleSurpriseMe}
+            aria-label="Surprise Me"
+            title="Surprise Me (random trending title)"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-white/80 hover:text-amber-300 hover:bg-white/10 transition cursor-pointer"
+          >
+            <Shuffle className="w-4 h-4" />
           </button>
 
           {/* History Icon */}

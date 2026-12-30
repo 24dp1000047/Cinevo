@@ -5,6 +5,28 @@ const WATCHLIST_KEY = 'cinevo_guest_watchlist';
 const WATCHED_EPISODES_KEY = 'cinevo_watched_episodes';
 const FAVORITE_SERVERS_KEY = 'cinevo_favorite_servers';
 const TITLE_SERVERS_KEY = 'cinevo_title_servers';
+const USER_RATINGS_KEY = 'cinevo_user_ratings';
+const ACCENT_THEME_KEY = 'cinevo_accent_theme';
+
+export type AccentThemeId = 'red' | 'amber' | 'blue' | 'emerald' | 'purple';
+
+export const ACCENT_THEMES: Record<AccentThemeId, { name: string; hex: string; rgb: string }> = {
+  red: { name: 'Cinema Red', hex: '#e50914', rgb: '229 9 20' },
+  amber: { name: 'Cyber Amber', hex: '#f59e0b', rgb: '245 158 11' },
+  blue: { name: 'Ocean Blue', hex: '#3b82f6', rgb: '59 130 246' },
+  emerald: { name: 'Emerald', hex: '#10b981', rgb: '16 185 129' },
+  purple: { name: 'Midnight Purple', hex: '#8b5cf6', rgb: '139 92 246' },
+};
+
+export interface UserRatingItem {
+  tmdbId: number;
+  mediaType: 'movie' | 'tv';
+  title: string;
+  posterPath: string | null;
+  stars: number; // 1-5
+  note: string;
+  updatedAt: string;
+}
 
 export interface CinevoBackupPayload {
   version: number;
@@ -141,6 +163,24 @@ export const guestStorage = {
   clearHistory: (): void => {
     if (typeof window === 'undefined') return;
     localStorage.removeItem(HISTORY_KEY);
+  },
+
+  removeHistoryItem: (
+    tmdbId: number,
+    mediaType: 'movie' | 'tv',
+    season?: number | null,
+    episode?: number | null
+  ): void => {
+    if (typeof window === 'undefined') return;
+    const history = guestStorage.getHistory();
+    const filtered = history.filter((h) => {
+      if (h.tmdbId !== tmdbId || h.mediaType !== mediaType) return true;
+      if (mediaType === 'tv') {
+        return !(h.season === season && h.episode === episode);
+      }
+      return false;
+    });
+    safeWriteJson(HISTORY_KEY, filtered);
   },
 
   clearWatchlist: (): void => {
@@ -296,5 +336,46 @@ export const guestStorage = {
     }
 
     return { watchlistCount: mergedWl.length, historyCount: mergedHist.length };
+  },
+
+  // --- Accent Theme Preference ---
+  getAccentTheme: (): AccentThemeId => {
+    if (typeof window === 'undefined') return 'red';
+    const raw = localStorage.getItem(ACCENT_THEME_KEY) as AccentThemeId | null;
+    return raw && ACCENT_THEMES[raw] ? raw : 'red';
+  },
+
+  saveAccentTheme: (theme: AccentThemeId): void => {
+    if (typeof window === 'undefined') return;
+    const def = ACCENT_THEMES[theme] || ACCENT_THEMES.red;
+    try {
+      localStorage.setItem(ACCENT_THEME_KEY, theme);
+    } catch {
+      // Ignore storage error
+    }
+    document.documentElement.style.setProperty('--brand-red', def.hex);
+    document.documentElement.style.setProperty('--brand-red-rgb', def.rgb);
+  },
+
+  // --- Personal Ratings & Notes ---
+  getAllUserRatings: (): UserRatingItem[] => {
+    const map = safeReadJson<Record<string, UserRatingItem>>(USER_RATINGS_KEY, {});
+    return Object.values(map).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  },
+
+  getUserRating: (mediaType: 'movie' | 'tv', tmdbId: number): UserRatingItem | null => {
+    const map = safeReadJson<Record<string, UserRatingItem>>(USER_RATINGS_KEY, {});
+    return map[`${mediaType}:${tmdbId}`] || null;
+  },
+
+  saveUserRating: (item: Omit<UserRatingItem, 'updatedAt'>): void => {
+    const map = safeReadJson<Record<string, UserRatingItem>>(USER_RATINGS_KEY, {});
+    const key = `${item.mediaType}:${item.tmdbId}`;
+    if (item.stars <= 0) {
+      delete map[key];
+    } else {
+      map[key] = { ...item, updatedAt: new Date().toISOString() };
+    }
+    safeWriteJson(USER_RATINGS_KEY, map);
   },
 };

@@ -17,7 +17,7 @@ export default {
           glass: 'rgba(18, 18, 22, 0.75)',
         },
         brand: {
-          red: '#e50914',
+          red: 'rgb(var(--brand-red-rgb) / <alpha-value>)',
           crimson: '#dc2626',
           indigo: '#6366f1',
           gold: '#f5c518',

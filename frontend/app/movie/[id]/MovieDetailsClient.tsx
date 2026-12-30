@@ -10,6 +10,7 @@ import { getTmdbImageUrl, formatMinutes, formatReleaseYear, formatScore } from '
 import { MovieCard } from '../../../components/movie-card/MovieCard';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { TrailerModal } from '../../../components/trailer/TrailerModal';
+import { RatingWidget } from '../../../components/ui/RatingWidget';
 
 export default function MovieDetailsClient({ id }: { id?: string }) {
   const clientParams = useParams();
@@ -202,6 +203,14 @@ export default function MovieDetailsClient({ id }: { id?: string }) {
             </div>
           </div>
         </div>
+
+        {/* Personal Rating & Note */}
+        <RatingWidget
+          mediaType="movie"
+          tmdbId={movie.id}
+          title={movie.title}
+          posterPath={movie.poster_path}
+        />
 
         {/* Cast Section */}
         {credits && credits.cast && credits.cast.length > 0 && (
