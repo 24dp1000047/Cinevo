@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Search as SearchIcon, X } from 'lucide-react';
+import { Search as SearchIcon, X, Film, Tv, Star, Play, ArrowRight } from 'lucide-react';
 import { useSearch } from '../../hooks/useMedia';
+import { FallbackImage } from '../ui/FallbackImage';
 import { VoiceSearchButton } from './VoiceSearchButton';
-import { getTmdbImageUrl, formatReleaseYear } from '../../lib/utils';
+import { formatReleaseYear, formatScore } from '../../lib/utils';
 import { Movie, TVShow } from '../../types';
 
 interface SearchOverlayProps {
@@ -57,7 +58,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
         e.preventDefault();
         if (activeIndex >= 0 && suggestions[activeIndex]) {
           const item = suggestions[activeIndex];
-          const type = (item as Movie).title !== undefined ? 'movie' : 'tv';
+          const type = (item as any).media_type || ((item as Movie).title !== undefined ? 'movie' : 'tv');
           onClose();
           router.push(`/${type}/${item.id}`);
         } else if (query.trim()) {
@@ -70,20 +71,24 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose, suggestions, activeIndex, query, router]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  const fullSearchUrl = query.trim()
+    ? `/search?q=${encodeURIComponent(query.trim())}`
+    : '/search';
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-start justify-center pt-16 sm:pt-24 px-4 animate-fade-in"
+      className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-md flex items-start justify-center pt-14 sm:pt-20 px-4 animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl flex flex-col"
+        className="w-full max-w-2xl rounded-2xl bg-[#0d0e12] border border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Search Input Box (Amber Focus Border) */}
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#121215] border border-amber-400/75 ring-2 ring-amber-400/20 shadow-2xl">
-          <SearchIcon className="w-4 h-4 text-zinc-500 flex-shrink-0" />
+        {/* Top Search Input Row */}
+        <div className="shrink-0 flex items-center gap-3 px-4 py-3 border-b border-white/10">
+          <SearchIcon className="w-5 h-5 text-brand-red flex-shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -93,7 +98,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
               setActiveIndex(-1);
             }}
             placeholder="Search movies, series..."
-            className="w-full bg-transparent text-sm sm:text-base text-white placeholder-zinc-500 focus:outline-none"
+            className="flex-1 min-w-0 bg-black/40 border-2 border-brand-red rounded-md px-3 py-1.5 text-sm sm:text-base text-white placeholder-zinc-500 focus:outline-none"
           />
           <VoiceSearchButton
             onResult={(text) => {
@@ -111,71 +116,125 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                 setActiveIndex(-1);
                 inputRef.current?.focus();
               }}
-              className="p-1 rounded-full text-zinc-500 hover:text-white transition"
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-white transition cursor-pointer"
               title="Clear"
+              aria-label="Clear search"
             >
               <X className="w-4 h-4" />
             </button>
           )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-2 py-1 rounded-md bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-[10px] font-bold uppercase tracking-wider text-zinc-300 cursor-pointer flex-shrink-0"
+          >
+            ESC
+          </button>
         </div>
 
-        {/* Detached Minimal Suggestions Dropdown */}
+        {/* Results List */}
         {query.trim().length > 0 && (
-          <div className="mt-2.5 rounded-2xl bg-[#111215] border border-white/10 shadow-2xl overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-white/5">
             {isLoading ? (
-              <div className="flex items-center gap-3 px-4 py-4 text-xs text-zinc-400">
-                <div className="w-4 h-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+              <div className="flex items-center gap-3 px-5 py-6 text-sm text-zinc-400">
+                <div className="w-4 h-4 border-2 border-brand-red border-t-transparent rounded-full animate-spin" />
                 <span>Searching...</span>
               </div>
-            ) : suggestions.length === 0 && debouncedQuery ? (
-              <div className="px-4 py-5 text-sm text-zinc-500 text-center">
-                No results found for &ldquo;{debouncedQuery}&rdquo;
+            ) : suggestions.length === 0 ? (
+              <div className="px-5 py-8 text-center text-sm text-zinc-500">
+                No results found for &ldquo;{query.trim()}&rdquo;
               </div>
             ) : (
-              <div className="max-h-[420px] overflow-y-auto py-1.5">
-                {suggestions.map((item, idx) => {
-                  const isMovie = (item as Movie).title !== undefined;
-                  const type = isMovie ? 'movie' : 'tv';
-                  const title = (item as Movie).title || (item as TVShow).name || 'Untitled';
-                  const date = (item as Movie).release_date || (item as TVShow).first_air_date;
-                  const year = formatReleaseYear(date);
-                  const posterUrl = getTmdbImageUrl(item.poster_path, 'w500');
-                  const isHighlighted = idx === activeIndex;
+              suggestions.map((item, idx) => {
+                const isMovie = (item as any).media_type
+                  ? (item as any).media_type === 'movie'
+                  : (item as Movie).title !== undefined;
+                const type = isMovie ? 'movie' : 'tv';
+                const title = (item as Movie).title || (item as TVShow).name || 'Untitled';
+                const date = (item as Movie).release_date || (item as TVShow).first_air_date;
+                const year = formatReleaseYear(date);
+                const isHighlighted = idx === activeIndex;
 
-                  return (
+                return (
+                  <div
+                    key={`so-${type}-${item.id}`}
+                    className={`flex items-center gap-3.5 px-4 py-3 transition ${
+                      isHighlighted ? 'bg-white/[0.07]' : 'hover:bg-white/[0.04]'
+                    }`}
+                  >
                     <Link
-                      key={`${type}-${item.id}`}
                       href={`/${type}/${item.id}`}
                       onClick={onClose}
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      className={`flex items-center gap-3.5 px-4 py-2.5 transition-colors ${
-                        isHighlighted ? 'bg-white/10' : 'hover:bg-white/[0.05]'
-                      }`}
+                      className="flex items-center gap-3.5 flex-1 min-w-0"
                     >
-                      <div className="relative w-10 h-14 rounded-lg overflow-hidden bg-zinc-800 flex-shrink-0">
-                        <Image
-                          src={posterUrl}
+                      <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-zinc-800 flex-shrink-0">
+                        <FallbackImage
+                          path={item.poster_path}
+                          tmdbSize="w500"
                           alt={title}
                           fill
-                          sizes="40px"
+                          sizes="48px"
                           className="object-cover"
                         />
                       </div>
+
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-white truncate">{title}</p>
-                        <p className="text-xs font-medium text-zinc-400 mt-0.5 uppercase tracking-wide">
-                          {type === 'movie' ? 'MOVIE' : 'TV'}
-                          {year ? ` · ${year}` : ''}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400 mt-0.5">
+                          <span className="inline-flex items-center gap-1">
+                            {isMovie ? (
+                              <Film className="w-3 h-3 text-brand-red" />
+                            ) : (
+                              <Tv className="w-3 h-3 text-sky-400" />
+                            )}
+                            <span>{isMovie ? 'Movie' : 'Tv'}</span>
+                          </span>
+                          {year && <span>• {year}</span>}
+                          {item.vote_average > 0 && (
+                            <span className="inline-flex items-center gap-1 text-amber-400 font-semibold">
+                              <Star className="w-3 h-3 fill-amber-400" />
+                              {formatScore(item.vote_average)}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </Link>
-                  );
-                })}
-              </div>
+
+                    <Link
+                      href={`/watch/${type}/${item.id}`}
+                      onClick={onClose}
+                      className="flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-red/15 hover:bg-brand-red border border-brand-red/40 text-brand-red hover:text-white text-xs font-bold transition"
+                    >
+                      <Play className="w-3 h-3 fill-current" />
+                      <span>Play</span>
+                    </Link>
+                  </div>
+                );
+              })
             )}
           </div>
         )}
+
+        {/* Bottom Footer Bar */}
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-2.5 border-t border-white/10 bg-black/30 text-xs">
+          <div className="flex items-center gap-2 text-zinc-400">
+            <kbd className="px-2 py-0.5 rounded bg-zinc-800 border border-white/15 text-[11px] font-mono font-semibold text-zinc-200">
+              ↵ Enter
+            </kbd>
+            <span className="hidden sm:inline">to open full search page</span>
+          </div>
+
+          <Link
+            href={fullSearchUrl}
+            onClick={onClose}
+            className="inline-flex items-center gap-1 font-bold text-brand-red hover:opacity-85 transition"
+          >
+            <span>Full Search</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
