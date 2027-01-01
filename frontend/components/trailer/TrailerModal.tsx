@@ -54,15 +54,15 @@ export function TrailerModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6 md:p-10 bg-black/90 backdrop-blur-xl animate-fade-in"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-black/90 backdrop-blur-xl animate-fade-in overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-5xl bg-zinc-950 border border-white/10 rounded-2xl md:rounded-3xl overflow-hidden shadow-2xl flex flex-col"
+        className="relative w-full max-w-4xl max-h-[90vh] bg-zinc-950 border border-white/15 rounded-2xl md:rounded-3xl overflow-hidden shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-zinc-900/60">
+        <div className="shrink-0 flex items-center justify-between px-4 sm:px-5 py-3 border-b border-white/10 bg-zinc-900/90">
           <div className="flex items-center gap-3">
             <span className="w-8 h-8 rounded-lg bg-red-600/20 border border-red-500/30 flex items-center justify-center text-brand-red">
               <Film className="w-4 h-4" />
@@ -108,7 +108,7 @@ export function TrailerModal({
         </div>
 
         {/* Video Player Container */}
-        <div className="relative w-full aspect-video bg-black flex items-center justify-center">
+        <div className="relative w-full flex-1 min-h-0 max-h-[68vh] aspect-video mx-auto bg-black flex items-center justify-center">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center text-zinc-400 gap-3">
               <Loader2 className="w-10 h-10 text-brand-red animate-spin" />
@@ -153,7 +153,7 @@ export function TrailerModal({
         </div>
 
         {/* Footer Bar */}
-        <div className="px-5 py-3 bg-zinc-900/40 border-t border-white/5 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
+        <div className="shrink-0 px-4 sm:px-5 py-2.5 bg-zinc-900/60 border-t border-white/5 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1 text-emerald-400">
               <Sparkles className="w-3.5 h-3.5" />
