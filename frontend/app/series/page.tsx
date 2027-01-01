@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { api } from '../../lib/api';
+import { api, TV_GENRES } from '../../lib/api';
 import { TVShow } from '../../types';
 import { MovieCard } from '../../components/movie-card/MovieCard';
 import { MovieCardSkeleton } from '../../components/ui/Skeleton';
@@ -10,6 +10,7 @@ import { Tv, Loader2, Compass } from 'lucide-react';
 
 export default function SeriesPage() {
   const [tab, setTab] = useState<'popular' | 'topRated'>('popular');
+  const [selectedGenre, setSelectedGenre] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
   const [items, setItems] = useState<TVShow[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -25,7 +26,18 @@ export default function SeriesPage() {
 
     const fetchFirstPage = async () => {
       try {
-        const results = tab === 'popular' ? await api.getPopularTV(1) : await api.getTopRatedTV(1);
+        const results =
+          selectedGenre > 0
+            ? ((await api.discoverMedia({
+                mediaType: 'tv',
+                genres: [selectedGenre],
+                sortBy: tab === 'topRated' ? 'vote_average.desc' : 'popularity.desc',
+                minRating: tab === 'topRated' ? 6.5 : 0,
+                page: 1,
+              })) as TVShow[])
+            : tab === 'popular'
+            ? await api.getPopularTV(1)
+            : await api.getTopRatedTV(1);
         if (isMounted) {
           setItems(results);
           setHasMore(results.length > 0);
@@ -41,14 +53,25 @@ export default function SeriesPage() {
     return () => {
       isMounted = false;
     };
-  }, [tab]);
+  }, [tab, selectedGenre]);
 
   const handleLoadMore = useCallback(async () => {
     if (isLoadingMore || !hasMore || isLoading) return;
     setIsLoadingMore(true);
     const nextPage = page + 1;
     try {
-      const nextResults = tab === 'popular' ? await api.getPopularTV(nextPage) : await api.getTopRatedTV(nextPage);
+      const nextResults =
+        selectedGenre > 0
+          ? ((await api.discoverMedia({
+              mediaType: 'tv',
+              genres: [selectedGenre],
+              sortBy: tab === 'topRated' ? 'vote_average.desc' : 'popularity.desc',
+              minRating: tab === 'topRated' ? 6.5 : 0,
+              page: nextPage,
+            })) as TVShow[])
+          : tab === 'popular'
+          ? await api.getPopularTV(nextPage)
+          : await api.getTopRatedTV(nextPage);
       if (nextResults.length === 0) {
         setHasMore(false);
       } else {
@@ -64,7 +87,7 @@ export default function SeriesPage() {
     } finally {
       setIsLoadingMore(false);
     }
-  }, [isLoadingMore, hasMore, isLoading, page, tab]);
+  }, [isLoadingMore, hasMore, isLoading, page, tab, selectedGenre]);
 
   // Infinite scroll observer
   useEffect(() => {
@@ -126,6 +149,40 @@ export default function SeriesPage() {
               Top Rated
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Explore by Genre Pills */}
+      <div className="mb-8">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400 mb-3">
+          Explore by Genre
+        </p>
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button
+            type="button"
+            onClick={() => setSelectedGenre(0)}
+            className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+              selectedGenre === 0
+                ? 'bg-brand-red border-brand-red text-white shadow'
+                : 'bg-zinc-900/80 border-white/10 text-zinc-300 hover:text-white hover:border-white/30'
+            }`}
+          >
+            All Genres
+          </button>
+          {TV_GENRES.map((genre) => (
+            <button
+              key={genre.id}
+              type="button"
+              onClick={() => setSelectedGenre(genre.id)}
+              className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                selectedGenre === genre.id
+                  ? 'bg-brand-red border-brand-red text-white shadow font-bold'
+                  : 'bg-zinc-900/80 border-white/10 text-zinc-300 hover:text-white hover:border-white/30'
+              }`}
+            >
+              {genre.name}
+            </button>
+          ))}
         </div>
       </div>
 

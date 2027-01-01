@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { api } from '../../lib/api';
+import { api, MOVIE_GENRES } from '../../lib/api';
 import { Movie } from '../../types';
 import { MovieCard } from '../../components/movie-card/MovieCard';
 import { MovieCardSkeleton } from '../../components/ui/Skeleton';
@@ -10,6 +10,7 @@ import { Film, Loader2, Compass } from 'lucide-react';
 
 export default function MoviesPage() {
   const [tab, setTab] = useState<'popular' | 'topRated' | 'trending'>('popular');
+  const [selectedGenre, setSelectedGenre] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
   const [items, setItems] = useState<Movie[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -26,7 +27,16 @@ export default function MoviesPage() {
     const fetchFirstPage = async () => {
       try {
         let results: Movie[] = [];
-        if (tab === 'popular') results = await api.getPopularMovies(1);
+        if (selectedGenre > 0) {
+          const sortBy = tab === 'topRated' ? 'vote_average.desc' : 'popularity.desc';
+          results = (await api.discoverMedia({
+            mediaType: 'movie',
+            genres: [selectedGenre],
+            sortBy,
+            minRating: tab === 'topRated' ? 6.5 : 0,
+            page: 1,
+          })) as Movie[];
+        } else if (tab === 'popular') results = await api.getPopularMovies(1);
         else if (tab === 'topRated') results = await api.getTopRatedMovies(1);
         else results = await api.getTrendingMovies(1);
 
@@ -45,7 +55,7 @@ export default function MoviesPage() {
     return () => {
       isMounted = false;
     };
-  }, [tab]);
+  }, [tab, selectedGenre]);
 
   const handleLoadMore = useCallback(async () => {
     if (isLoadingMore || !hasMore || isLoading) return;
@@ -53,7 +63,16 @@ export default function MoviesPage() {
     const nextPage = page + 1;
     try {
       let nextResults: Movie[] = [];
-      if (tab === 'popular') nextResults = await api.getPopularMovies(nextPage);
+      if (selectedGenre > 0) {
+        const sortBy = tab === 'topRated' ? 'vote_average.desc' : 'popularity.desc';
+        nextResults = (await api.discoverMedia({
+          mediaType: 'movie',
+          genres: [selectedGenre],
+          sortBy,
+          minRating: tab === 'topRated' ? 6.5 : 0,
+          page: nextPage,
+        })) as Movie[];
+      } else if (tab === 'popular') nextResults = await api.getPopularMovies(nextPage);
       else if (tab === 'topRated') nextResults = await api.getTopRatedMovies(nextPage);
       else nextResults = await api.getTrendingMovies(nextPage);
 
@@ -72,7 +91,7 @@ export default function MoviesPage() {
     } finally {
       setIsLoadingMore(false);
     }
-  }, [isLoadingMore, hasMore, isLoading, page, tab]);
+  }, [isLoadingMore, hasMore, isLoading, page, tab, selectedGenre]);
 
   // Infinite scroll observer
   useEffect(() => {
@@ -142,6 +161,40 @@ export default function MoviesPage() {
               Trending
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Explore by Genre Pills */}
+      <div className="mb-8">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400 mb-3">
+          Explore by Genre
+        </p>
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button
+            type="button"
+            onClick={() => setSelectedGenre(0)}
+            className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+              selectedGenre === 0
+                ? 'bg-brand-red border-brand-red text-white shadow'
+                : 'bg-zinc-900/80 border-white/10 text-zinc-300 hover:text-white hover:border-white/30'
+            }`}
+          >
+            All Genres
+          </button>
+          {MOVIE_GENRES.map((genre) => (
+            <button
+              key={genre.id}
+              type="button"
+              onClick={() => setSelectedGenre(genre.id)}
+              className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                selectedGenre === genre.id
+                  ? 'bg-brand-red border-brand-red text-white shadow font-bold'
+                  : 'bg-zinc-900/80 border-white/10 text-zinc-300 hover:text-white hover:border-white/30'
+              }`}
+            >
+              {genre.name}
+            </button>
+          ))}
         </div>
       </div>
 
