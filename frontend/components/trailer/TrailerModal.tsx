@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { X, Play, Film, AlertCircle, Loader2, Sparkles, ExternalLink } from 'lucide-react';
 import { useMediaVideos } from '../../hooks/useMedia';
@@ -39,7 +40,7 @@ export function TrailerModal({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   // Filter for best YouTube trailer
   const ytVideos = videos.filter((v) => v.site === 'YouTube');
@@ -51,9 +52,9 @@ export function TrailerModal({
 
   const watchUrl = `/watch/${mediaType}/${tmdbId}`;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 md:p-10 bg-black/90 backdrop-blur-xl animate-fade-in"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6 md:p-10 bg-black/90 backdrop-blur-xl animate-fade-in"
       onClick={onClose}
     >
       <div
@@ -94,12 +95,14 @@ export function TrailerModal({
             </Link>
 
             <button
+              type="button"
               onClick={onClose}
-              className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-brand-red border border-white/20 text-white text-xs font-bold transition cursor-pointer"
               aria-label="Close trailer"
               title="Close [Esc]"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
+              <span>Close</span>
             </button>
           </div>
         </div>
@@ -170,6 +173,7 @@ export function TrailerModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
